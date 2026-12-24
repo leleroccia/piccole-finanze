@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a7bf0"/>
+      <stop offset="1" stop-color="#2148c0"/>
+    </linearGradient>
+    <radialGradient id="hi" cx="0.3" cy="0.12" r="0.9">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="230" fill="url(#bg)"/>
+  <rect width="1024" height="1024" rx="230" fill="url(#hi)"/>
+  <circle cx="512" cy="512" r="250" fill="none" stroke="#ffffff" stroke-opacity="1" stroke-width="132" stroke-dasharray="598.32 972.48" stroke-dashoffset="-0.00" transform="rotate(-78 512 512)"/>
+  <circle cx="512" cy="512" r="250" fill="none" stroke="#ffffff" stroke-opacity="0.38" stroke-width="132" stroke-dasharray="488.36 1082.43" stroke-dashoffset="-628.32" transform="rotate(-78 512 512)"/>
+  <circle cx="512" cy="512" r="250" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="132" stroke-dasharray="394.12 1176.68" stroke-dashoffset="-1146.68" transform="rotate(-78 512 512)"/>
+</svg>
