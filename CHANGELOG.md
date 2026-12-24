@@ -1,5 +1,10 @@
 # Novità
 
+## 2.1.2
+
+- **Panoramica**: nel grafico dei consumi il pallino non copre più la scritta «Ritmo di…» del mese scorso. Ora la scritta sta sopra il grafico, con un trattino che richiama la linea tratteggiata.
+- **Dati e backup**: nessun cambiamento.
+
 ## 2.1.1
 
 - L'app ora sta su GitHub e non usa più Netlify. Tolto il codice che faceva spazio al suo badge.

@@ -579,7 +579,7 @@ html.kb .sheet-foot { padding-bottom: 10px; }
 
 <script>
 /* ============ CONFIGURAZIONE (modifica qui per cambiare l'app) ============ */
-const APP_VERSION = '2.1.1'; /* tienila uguale a VERSION in sw.js */
+const APP_VERSION = '2.1.2'; /* tienila uguale a VERSION in sw.js */
 const CONFIG = {
   currency: 'EUR',
   locale: 'it-IT',
@@ -1371,7 +1371,8 @@ function paceSvg(p) {
   s += `<line class="c-base" x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}"/>`;
   if (p.prevTotal > 0) {
     s += `<line class="c-ref" x1="0" y1="${y(0)}" x2="${W}" y2="${y(p.prevTotal).toFixed(1)}"/>`;
-    s += `<text x="${W}" y="${(y(p.prevTotal) - 8).toFixed(1)}" text-anchor="end">Ritmo di ${esc(monthName(p.prev))}</text>`;
+    /* scritta nella fascia sopra il grafico, dove linee e pallino non arrivano mai; il trattino richiama la linea tratteggiata */
+    s += `<text x="${W - 22}" y="13" text-anchor="end">Ritmo di ${esc(monthName(p.prev))}</text><line class="c-ref" x1="${W - 16}" x2="${W}" y1="9" y2="9"/>`;
   }
   s += `${washDef('pace-g')}<path d="${line}L${x(p.dayToday).toFixed(1)},${y(0)}L0,${y(0)}Z" fill="url(#pace-g)"/><path class="c-line" d="${line}"/>`;
   s += `<circle class="c-dot" cx="${x(p.dayToday).toFixed(1)}" cy="${y(p.spent).toFixed(1)}" r="4.5"/>`;

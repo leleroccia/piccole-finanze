@@ -1,7 +1,7 @@
 /* Service worker di Piccole Finanze: rende l'app disponibile offline.
    Quando modifichi un file dell'app, cambia VERSION (e APP_VERSION in index.html):
    all'apertura successiva l'app mostrerà "È pronta una nuova versione" con il tasto Aggiorna. */
-const VERSION = '2.1.1';
+const VERSION = '2.1.2';
 const PREFIX = 'piccole-finanze-';
 const CACHE = PREFIX + VERSION;
 const SHELL = './';
