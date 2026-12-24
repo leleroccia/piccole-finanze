@@ -1,0 +1,8 @@
+# Dati personali: i file esportati dall'app non devono finire online
+piccole-finanze-backup-*.json
+piccole-finanze-movimenti-*.csv
+
+# File di sistema
+.DS_Store
+Thumbs.db
+desktop.ini

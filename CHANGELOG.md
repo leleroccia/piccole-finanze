@@ -1,0 +1,83 @@
+# Novità
+
+## 2.1.1
+
+- L'app ora sta su GitHub e non usa più Netlify. Tolto il codice che faceva spazio al suo badge.
+- In Impostazioni il testo sul tema vale per tutti i dispositivi, non solo per l'iPhone.
+- **Dati e backup**: nessun cambiamento. I backup della 2.1.0 si caricano nella 2.1.1 e viceversa.
+
+**Se avevi installato l'app dal vecchio indirizzo**, i dati non passano da soli al nuovo:
+
+1. Nella vecchia app: Impostazioni → Backup → **Esporta backup**.
+2. Installa l'app dal nuovo indirizzo (vedi il [README](README.md)).
+3. Nella nuova app: **Importa un backup** → **Ripristina da file**.
+4. Controlla che ci sia tutto, e solo dopo elimina la vecchia app.
+
+## 2.1.0
+
+**Speso e consumato, ben separati.** Movimenti mostra i soldi veri, quelli usciti o entrati da un portafoglio. Il Bilancio mostra il consumato: la tua parte, nel giorno in cui l'hai usata.
+
+**Movimenti**
+- Nella lista restano solo le **uscite pagate da te** e le **entrate ricevute**. Anche il totale di ogni giorno conta solo quelle, come le tessere Entrate e Uscite in cima.
+- Le voci **non pagate da te** (per esempio un pranzo offerto) non sono più nella lista: in fondo al mese c'è una riga come «1 voce non pagata da te · 18,00 €». Toccandola si apre un foglio con solo quelle voci e il loro totale; tocchi una voce per modificarla e, chiusa la modifica, torni al foglio. Vale lo stesso per le entrate non ricevute da te.
+- **Spesa divisa**: si vede l'importo uscito dal portafoglio (per esempio −100,00 €) e sotto, in piccolo, «tua parte 25,00 €».
+- La **ricerca** trova anche le voci non pagate da te, in un gruppo a parte in fondo ai risultati.
+- Se aggiungi una voce non pagata da te mentre sei in Movimenti, un avviso ti dice dove trovarla.
+
+**Bilancio**
+- Il **calendario** sta in cima, subito sotto il mese. Sotto i giorni c'è un solo riepilogo con **Entrate**, **Uscite** e **Netto**: del mese intero, oppure dei giorni che hai scelto.
+- **Scegliere i giorni**: ogni tocco aggiunge o toglie un giorno. Per un intervallo tieni fermo il dito un attimo su un giorno (si ingrandisce) e trascina: si scelgono tutti i giorni in mezzo. Se parti da un giorno già scelto, il trascinamento li toglie. Uno scorrimento normale, che parte subito, muove la pagina come sempre.
+- La selezione **vale anche tra mesi diversi**: cambi mese e aggiungi altri giorni, il riepilogo li somma tutti (per esempio «28 nov, 5 dic, 8–11 dic»). La **✕** accanto al riepilogo annulla subito tutta la selezione. Cambiando scheda la selezione si azzera.
+- Sotto il calendario ci sono le **voci divise per giorno**, ognuno con il suo netto: tutto il mese, oppure solo i giorni scelti. Le spese **spalmate su un periodo** (per esempio un abbonamento annuale) stanno in un gruppo a parte in fondo, con la quota dei giorni scelti, e sono comprese nei totali.
+- Le righe dicono se una voce **non l'hai pagata tu**, l'importo intero se è divisa, e il giorno del pagamento se è diverso da quello in cui l'hai usata.
+- **Uscite per categoria** ed **Entrate per categoria** seguono la selezione: con dei giorni scelti mostrano solo quelli.
+- Gli **ultimi 6 mesi** sono in fondo.
+
+**Panoramica**
+- Le scritte dicono cosa contano: «Consumi di dicembre», «Consumato finora», «Consumi per categoria». I numeri sono gli stessi di prima.
+
+**Dati e backup**: nessun cambiamento. Stessa struttura (versione 3) e stessa chiave: i backup passano dalla 2.0 alla 2.1 e viceversa. La selezione dei giorni non viene salvata.
+
+## 2.0.1
+
+**Spazio per il badge di Netlify.** Sul piano gratuito Netlify aggiunge in basso a destra il riquadro «Powered by Netlify» (circa 200 × 64 px), sopra all'app. Ora l'app lo misura e alza la barra in basso, il tasto **+**, il fondo delle pagine e i pulsanti dei fogli: nessuna scritta e nessun pulsante finisce sotto il badge. Sotto la barra c'è lo sfondo dell'app, così mentre scorri accanto al badge non passano scritte. Se il badge sparisce (spento, nascosto dal suo menu o con un piano a pagamento) l'app torna com'era da sola.
+
+## 2.0
+
+**Aspetto**
+- Stile iOS nativo e minimal: titoli grandi, liste raggruppate, barra in basso a capsula di vetro con **Panoramica**, **Movimenti** e **Bilancio**, e il tasto **+** accanto. Usa il font di sistema dell'iPhone.
+- Tema **Automatico**, **Chiaro** o **Scuro** in Impostazioni.
+- Emoji per le categorie: si cambiano in Impostazioni → Categorie, insieme al nome. Rinominando una categoria si aggiornano anche i movimenti.
+- Nuova icona.
+
+**Movimenti**
+- Il titolo di ogni movimento è la sua **nota**; se la nota è vuota, il titolo è la **categoria**. Sotto ci sono categoria e portafoglio. La stessa regola vale in Bilancio, Ricorrenti e Panoramica.
+- Lista divisa per giorno («Oggi», «Ieri», «Lunedì 14 dicembre») con il totale del giorno.
+- Tocchi una riga per modificarla; dentro c'è anche Elimina.
+- Ricerca in tutti i mesi (nota, categoria, portafoglio o importo) e filtri per tipo, portafoglio e categoria.
+
+**Nuovo movimento, più semplice**
+- In vista ci sono solo importo, nota, categoria, data e portafoglio.
+- Mentre scrivi la nota compaiono le note già usate: scegliendone una si imposta anche la sua categoria.
+- Tutto il resto sta in **Altre opzioni**, ognuna con un interruttore e una riga che spiega cosa fa:
+  - **Pagato da me**: spento, la cifra non esce da nessun portafoglio e conta solo nel bilancio (per esempio un pranzo che ti hanno offerto).
+  - **Spesa divisa**: hai pagato anche per altri; il portafoglio scende dell'importo intero, nel bilancio conta solo la tua parte. Per le entrate si chiama «Non è tutto mio» (per esempio il rimborso degli amici, con parte tua 0).
+  - **Conta in un altro momento**: un altro giorno (la cena del 31 pagata il 6) o un periodo da spalmare sui mesi (un abbonamento annuale).
+  - **Ripeti**: crea una ricorrenza settimanale, mensile o annuale.
+
+**Panoramica**
+- Saldo totale con l'andamento degli ultimi 30 giorni e i portafogli (toccandone uno apri i suoi movimenti).
+- Grafico del mese: la linea di quanto hai consumato finora, confrontata con il ritmo del mese scorso (la linea tratteggiata). Fai scorrere il dito sul grafico per vedere un giorno preciso.
+- Ciambella delle categorie del mese; tocca una categoria per evidenziarla.
+- **In arrivo**: le prossime ricorrenze.
+- **Obiettivi**: ora stanno in un riquadro qui, non più in una scheda. Tocchi un obiettivo per versare, prelevare o modificarlo.
+
+**Bilancio** (ora è una scheda)
+- Entrate, uscite e risultato del mese, con la parte di entrate che hai tenuto.
+- Ultimi 6 mesi (tocca un mese per aprirlo), calendario giorno per giorno, categorie, voci del mese. Dalla 2.1 l'ordine e il calendario sono cambiati: vedi sopra.
+
+**Altro**
+- L'occhio in alto nasconde gli importi, utile quando mostri il telefono.
+- Impostazioni → Excel → **Esporta i movimenti in CSV**: un file da aprire in Excel o Numbers, con le uscite in negativo.
+
+**Dati e backup**: stessa struttura (versione 3) e stessa chiave della 1.1. I backup della 1.1 si caricano nella 2.0 e viceversa: le emoji delle categorie sono un campo in più, che le versioni precedenti ignorano e conservano.
