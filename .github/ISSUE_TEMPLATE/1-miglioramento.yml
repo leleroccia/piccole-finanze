@@ -1,0 +1,19 @@
+name: Idea o miglioramento
+description: Qualcosa che vorresti nell'app o che si potrebbe fare meglio
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Grazie! Questa pagina è pubblica: non scrivere cifre vere e non allegare backup o schermate con i tuoi dati.
+  - type: textarea
+    id: idea
+    attributes:
+      label: Cosa cambieresti?
+    validations:
+      required: true
+  - type: textarea
+    id: motivo
+    attributes:
+      label: In quale occasione ti servirebbe?
+      description: Facoltativo, ma un esempio aiuta a capire.

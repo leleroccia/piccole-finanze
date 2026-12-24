@@ -1,0 +1,28 @@
+name: Qualcosa non funziona
+description: Un errore, un calcolo sbagliato, una schermata che si vede male
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Grazie! Questa pagina è pubblica: non scrivere cifre vere e non allegare backup o schermate con i tuoi dati.
+  - type: textarea
+    id: successo
+    attributes:
+      label: Cosa è successo?
+      description: Cosa hai toccato, cosa ti aspettavi e cosa è successo invece.
+    validations:
+      required: true
+  - type: input
+    id: dispositivo
+    attributes:
+      label: Dispositivo e browser
+      placeholder: Per esempio iPhone con iOS 26, app installata da Safari
+    validations:
+      required: true
+  - type: input
+    id: versione
+    attributes:
+      label: Versione dell'app
+      description: È scritta in fondo a Impostazioni.
+      placeholder: 2.1.1
