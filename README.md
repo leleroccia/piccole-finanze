@@ -52,11 +52,12 @@ Su iPhone puoi anche raccogliere i pagamenti man mano che li fai, con un'automaz
 ## Cosa sa fare
 
 - **Panoramica**: saldo totale e portafogli, ritmo di spesa rispetto al mese scorso, categorie, prossime scadenze e obiettivi di risparmio.
-- **Movimenti**: i soldi davvero usciti ed entrati, giorno per giorno, con ricerca e filtri.
+- **Movimenti**: i soldi davvero usciti ed entrati, giorno per giorno, con ricerca e filtri. Se hai più portafogli, in Impostazioni scegli quello da cui parte ogni nuova spesa.
 - **Bilancio**: quanto hai consumato tu, nel giorno in cui l'hai usato. Tiene conto delle spese divise con altri, di quelle offerte e degli abbonamenti da spalmare sui mesi. Le voci con una data futura restano chiuse in fondo all'elenco fino a quel giorno.
 - **Ricorrenti**: affitto, abbonamenti ed entrate fisse si aggiungono da soli alla data prevista.
 - **Importazione** dei movimenti dal file Excel o CSV della banca, con le categorie già proposte.
 - Esportazione in CSV per Excel o Numbers, tema chiaro e scuro, importi nascosti con un tocco.
+- In italiano o in inglese: la lingua si cambia in Impostazioni.
 
 Le modifiche di ogni versione sono in [CHANGELOG.md](CHANGELOG.md).
 
@@ -79,6 +80,8 @@ I commenti sono pubblici: non allegare backup o file della banca e non scrivere 
 
 Colori, categorie ed emoji predefinite stanno in cima a `index.html`: lo stile nel blocco `<style>`, il resto in `CONFIG`.
 
+I testi sono scritti nelle due lingue, uno accanto all'altro: `tr('Salva', 'Save')`. Se ne aggiungi uno, scrivili tutti e due.
+
 **Pubblicare una modifica**
 
 1. Cambia `VERSION` in `sw.js` e `APP_VERSION` in `index.html`, usando lo stesso numero.
@@ -90,7 +93,7 @@ Per pubblicare una tua copia: fai un fork, poi Settings → Pages → Deploy fro
 <details>
 <summary>Come sono salvati i dati</summary>
 
-I dati sono in `localStorage` con la chiave `piccole-finanze-v1`, struttura versione 3: `tx`, `wallets`, `recurring`, `cats`, `goals`, più due campi facoltativi: `emoji`, con le emoji scelte per le categorie, e `seen`, con le impronte delle righe già importate.
+I dati sono in `localStorage` con la chiave `piccole-finanze-v1`, struttura versione 3: `tx`, `wallets`, `recurring`, `cats`, `goals`, più tre campi facoltativi: `emoji`, con le emoji scelte per le categorie, `seen`, con le impronte delle righe già importate, e `defaultWallet`, con il portafoglio predefinito. Le categorie e i portafogli di partenza sono salvati sempre con il nome italiano: in inglese cambia solo il nome che si vede.
 
 Ogni movimento ha:
 
@@ -105,7 +108,7 @@ Un portafoglio può avere `from` (facoltativo): i conti e le carte abbinati, con
 
 I saldi dei portafogli e la lista di Movimenti usano solo i movimenti con `paid`. Quelli senza compaiono in Movimenti solo nella riga in fondo al mese e nella ricerca. Il bilancio usa `share`, ripartito sui giorni tra `useFrom` e `useTo`.
 
-Tema e «nascondi importi» sono preferenze del dispositivo (chiavi `piccole-finanze-v1-tema` e `piccole-finanze-v1-nascondi-importi`) e non finiscono nel backup. Lo stesso vale per `piccole-finanze-v1-file-banca`, che ricorda le colonne scelte a mano per ogni tipo di file.
+Tema, lingua e «nascondi importi» sono preferenze del dispositivo (chiavi `piccole-finanze-v1-tema`, `piccole-finanze-v1-lingua` e `piccole-finanze-v1-nascondi-importi`) e non finiscono nel backup. Lo stesso vale per `piccole-finanze-v1-file-banca`, che ricorda le colonne scelte a mano per ogni tipo di file.
 
 Se cambi la struttura dei dati, alza `CONFIG.dataVersion` e aggiungi una funzione in `MIGRATIONS`: così i backup delle versioni precedenti restano leggibili.
 

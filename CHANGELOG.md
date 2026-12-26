@@ -1,5 +1,13 @@
 # Novità
 
+## 2.3.0
+
+- **Portafoglio predefinito**: in Impostazioni → Portafogli scegli da quale portafoglio parte ogni nuova spesa. Vale anche per entrate e ricorrenze, e nel modulo puoi sempre cambiarlo. Con **Automatico** resta tutto come prima: il primo della lista, poi l'ultimo che hai usato. La scelta compare se hai almeno due portafogli.
+- **Italiano o inglese**: la lingua si cambia in Impostazioni → Lingua. Cambiano anche le date e il modo di scrivere gli importi. Le note, le categorie e i portafogli che hai aggiunto tu restano come li hai scritti.
+- Un importo scritto con il punto delle migliaia, come 1.234, ora viene letto come 1234. Prima diventava 1,23.
+- La [pagina sul comando per i pagamenti](docs/automazione-iphone.md) per ora è solo in italiano.
+- **Dati e backup**: stessa struttura (versione 3) e stessa chiave, quindi i backup passano dalla 2.2 alla 2.3 e viceversa. Il portafoglio predefinito finisce nel backup, la lingua no: si sceglie su ogni dispositivo.
+
 ## 2.2.0
 
 **I movimenti della banca, senza riscriverli.** Scarichi dalla banca la lista dei movimenti e l'app la legge sul tuo dispositivo. Nessun collegamento al conto e nessuna password.
