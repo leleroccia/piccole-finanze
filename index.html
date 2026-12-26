@@ -552,6 +552,47 @@ html.kb .sheet-foot { padding-bottom: 10px; }
 .tiles.three .tile .v { font-size: clamp(15px, 4.4vw, 19px); line-height: 24px; letter-spacing: -0.01em; }
 .cal-note { margin-top: 8px; font-size: 13px; line-height: 18px; color: var(--ink-2); }
 .sec-tag { font-size: 15px; color: var(--ink-2); white-space: nowrap; }
+
+/* ---------- Importazione dalla banca ---------- */
+.steps { margin: 10px 4px 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { position: relative; padding: 0 0 16px 40px; counter-increment: step; font-size: 16px; line-height: 22px; }
+.steps li::before {
+  content: counter(step); position: absolute; left: 0; top: -2px; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent); font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center;
+}
+/* i blocchi di Comandi Rapidi, disegnati come si vedono nell'editor */
+.scb { display: block; margin-top: 10px; border-radius: 16px; background: var(--cell); font-size: 15px; }
+.scb > span { display: block; padding: 8px 14px; line-height: 27px; }
+.scb > span + span { border-top: 0.5px solid var(--sep); }
+.scb .end { float: right; }
+.tok { padding: 3px 8px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+.tick {
+  -webkit-appearance: none; appearance: none; flex: none; width: 26px; height: 26px; margin: 0; border-radius: 50%; cursor: pointer;
+  background: transparent center / 16px 16px no-repeat; box-shadow: inset 0 0 0 1.5px var(--ink-3);
+}
+.tick:checked {
+  box-shadow: none; background-color: var(--accent-fill);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 12.5l4.2 4.2 8.8-9.2'/%3E%3C/svg%3E");
+}
+.row.im { --inset: 54px; }
+#im-tiles, #im-list .notice { background: var(--cell); }
+#im-list .notice { margin-bottom: 0; }
+#im-acc-h:empty { display: none; }
+.im .t { flex: 1 1 auto; min-width: 0; cursor: pointer; }
+.im-h { display: flex; align-items: baseline; gap: 10px; }
+.im-s { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 15px; line-height: 20px; color: var(--ink-2); }
+.im-s > span { flex: none; }
+/* con più conti: data e portafoglio si accorciano prima della categoria */
+.im-s > .w { flex: 0 1 auto; min-width: 52px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.im-s > .w + .im-cat { flex: none; max-width: calc(100% - 58px); }
+.im-n { font-size: 13px; line-height: 17px; color: var(--ink-2); }
+/* 16px: sotto questa misura iPhone ingrandisce la pagina quando tocchi un menu */
+.im-cat {
+  -webkit-appearance: none; appearance: none; field-sizing: content; flex: 0 1 auto; min-width: 0; border: 0; margin: -3px 0 -4px; padding: 7px 18px 7px 0; text-overflow: ellipsis;
+  background: transparent right 0 center / 14px 14px no-repeat; color: var(--accent); font-size: 16px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 9.5l4-4 4 4M8 14.5l4 4 4-4'/%3E%3C/svg%3E");
+}
+.im-cat option, .im-cat optgroup { color: initial; }
 </style>
 </head>
 <body>
@@ -576,10 +617,12 @@ html.kb .sheet-foot { padding-bottom: 10px; }
 <div id="modal"></div>
 <div id="confirm"></div>
 <div id="toast" class="toast glass" role="status" aria-live="polite" hidden></div>
+<!-- fuori dalle viste: resta al suo posto anche se la pagina si ridisegna mentre scegli il file -->
+<input type="file" id="im-file" class="vh" tabindex="-1" aria-label="File della banca o delle notifiche" accept=".csv,.tsv,.txt,.xls,.xlsx,text/csv,text/comma-separated-values,text/tab-separated-values,text/plain,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
 
 <script>
 /* ============ CONFIGURAZIONE (modifica qui per cambiare l'app) ============ */
-const APP_VERSION = '2.1.2'; /* tienila uguale a VERSION in sw.js */
+const APP_VERSION = '2.2.0'; /* tienila uguale a VERSION in sw.js */
 const CONFIG = {
   currency: 'EUR',
   locale: 'it-IT',
@@ -632,7 +675,8 @@ const ICONS = {
   filter: '<path d="M4 7h16M7 12h10M10 17h4"/>',
   up: '<path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/>',
   dn: '<path d="M12 5v14M6.5 13.5 12 19l5.5-5.5"/>',
-  dash: '<path d="M6 12h12"/>'
+  dash: '<path d="M6 12h12"/>',
+  tray: '<path d="M12 4v10.5M7.8 10.6 12 14.8l4.2-4.2"/><path d="M4.5 15.5V18a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.5"/>'
 };
 const ic = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 const chev = () => `<svg class="chev" viewBox="0 0 24 24" aria-hidden="true">${ICONS.right}</svg>`;
@@ -771,7 +815,7 @@ function walletEmoji(name) {
   if (/carta|card|visa|master|credit|debit|prepagat|bancomat/.test(n)) return '💳';
   if (/contant|cash|spiccioli|monete/.test(n)) return '💶';
   if (/paypal|satispay|revolut|hype|n26|wise/.test(n)) return '📱';
-  if (/conto|banca|bank|iban/.test(n)) return '🏦';
+  if (/conto|banca|bank|iban/.test(n) || bankIn(n)) return '🏦';
   return '👛';
 }
 const goalEmoji = (name) => guessEmoji(name, '🎯');
@@ -786,7 +830,11 @@ const titleOf = (t) => noteOf(t) || (t ? t.cat : '');
          false se conta solo nel bilancio (nessun portafoglio, date = useFrom),
    share: la parte tua dell'importo, quella che entra nel bilancio (0 per rimborsi o soldi non tuoi),
    useFrom / useTo: quando l'hai sfruttato (useTo vuoto = un solo giorno; altrimenti la quota si divide sui giorni del periodo).
-   state.emoji (facoltativo) tiene le emoji scelte per le categorie: { expense: { Cibo: '🍝' }, income: {...} }. */
+   src e bank (facoltativi): da dove arriva un movimento importato e il testo originale della banca o della notifica.
+   twin (facoltativo): l'id dell'altra metà, quando sposti soldi tra due tuoi portafogli.
+   Nei portafogli from (facoltativo) elenca i conti e le carte abbinati: «b:» dal file della banca, «n:» dalle notifiche.
+   state.emoji (facoltativo) tiene le emoji scelte per le categorie: { expense: { Cibo: '🍝' }, income: {...} }.
+   state.seen (facoltativo) tiene le impronte delle righe già importate, per non ripeterle. */
 let state = null;
 let storageOk = true;
 const ui = {
@@ -796,7 +844,8 @@ const ui = {
   formType: 'expense', formWallet: null, lastCat: { expense: '', income: '' },
   donutSel: null, hide: false, theme: 'auto',
   /* giorni scelti nel calendario del Bilancio ('2026-12-14'…), anche di mesi diversi; si azzerano uscendo dal Bilancio */
-  calSel: new Set()
+  calSel: new Set(),
+  later: false /* le voci future del Bilancio: chiuse finché non le apri */
 };
 let formState = null; /* stato del modulo aperto (tipo, categoria scelta, suggerimenti) */
 
@@ -843,7 +892,7 @@ function seedDemo() {
       { id: uid(), type: 'expense', amount: 25, share: 25, cat: 'Trasporti', wallet: 'carta', freq: 'monthly', start: `${shiftMonth(cur, -5)}-05`, end: '', note: 'Abbonamento mezzi', count: 0 }
     ],
     cats: { expense: [...CONFIG.defaultCategories.expense], income: [...CONFIG.defaultCategories.income] },
-    emoji: { expense: {}, income: {} },
+    emoji: { expense: {}, income: {} }, seen: [],
     goals: [
       { id: uid(), name: 'Cuffie nuove', target: 250, saved: 90 },
       { id: uid(), name: 'Viaggio estivo', target: 600, saved: 180 }
@@ -861,7 +910,7 @@ function freshState() {
     version: CONFIG.dataVersion, demo: false, tx: [], goals: [], recurring: [],
     wallets: CONFIG.defaultWallets.map((w) => ({ ...w })),
     cats: { expense: [...CONFIG.defaultCategories.expense], income: [...CONFIG.defaultCategories.income] },
-    emoji: { expense: {}, income: {} }
+    emoji: { expense: {}, income: {} }, seen: []
   };
 }
 
@@ -911,6 +960,7 @@ function migrate(raw) {
   /* emoji delle categorie: campo facoltativo, le versioni precedenti dell'app lo ignorano e lo conservano */
   const em = s.emoji && typeof s.emoji === 'object' ? s.emoji : {};
   s.emoji = { expense: cleanEmojiMap(em.expense), income: cleanEmojiMap(em.income) };
+  s.seen = Array.isArray(s.seen) ? s.seen.filter((x) => typeof x === 'string') : [];
   return s;
 }
 /* Copia automatica dello stato precedente (prima di ripristini, azzeramenti o aggiornamenti dei dati) */
@@ -1070,6 +1120,9 @@ const isPaid = (t) => t.paid !== false;
 const shareOf = (t) => (typeof t.share === 'number' ? t.share : t.amount);
 const useFromOf = (t) => (isDate(t.useFrom) ? t.useFrom : t.date);
 const useToOf = (t) => { const a = useFromOf(t); return isDate(t.useTo) && t.useTo > a ? t.useTo : a; };
+/* Nell'elenco del Bilancio una voce con una data futura resta chiusa in fondo fino a quel giorno; totali, categorie, calendario e grafico la contano.
+   Una spesa spalmata su un periodo già cominciato non è futura. */
+const isLater = (t, today = todayStr()) => useFromOf(t) > today;
 /* Filtro portafoglio della scheda Movimenti: le voci «solo bilancio» non appartengono a nessun portafoglio */
 const inWallet = (t) => ui.wallet === 'all' || (isPaid(t) && t.wallet === ui.wallet);
 const walletName = (id) => (state.wallets.find((w) => w.id === id) || { name: '?' }).name;
@@ -1159,9 +1212,10 @@ function generateRecurring() {
       const due = occurrence(r, r.count || 0);
       if (due > today || (r.end && due > r.end)) break;
       const share = typeof r.share === 'number' ? Math.min(r.share, r.amount) : r.amount;
-      state.tx.push({ id: uid(), type: r.type, cat: r.cat, amount: r.amount, date: due, note: r.note, wallet: r.wallet, rid: r.id, paid: true, share, useFrom: due, useTo: '' });
+      const got = importedFor(r, due);
+      if (got) Object.assign(got, { rid: r.id, cat: r.cat, share }); /* già importato: prende categoria e quota della regola */
+      else { state.tx.push({ id: uid(), type: r.type, cat: r.cat, amount: r.amount, date: due, note: r.note, wallet: r.wallet, rid: r.id, paid: true, share, useFrom: due, useTo: '' }); n++; }
       r.count = (r.count || 0) + 1;
-      n++;
     }
   }
   return n;
@@ -1233,14 +1287,1134 @@ function suggestions(q, idx) {
     .slice(0, 4)
     .map((x) => x.e);
 }
-/* Ricerca nei movimenti: tutte le parole devono comparire in nota, categoria, portafoglio o importo */
+/* Ricerca nei movimenti: tutte le parole devono comparire in nota, categoria, portafoglio, importo o testo della banca */
 function matchTx(t, words) {
-  const hay = norm([noteOf(t), t.cat, isPaid(t) ? walletName(t.wallet) : 'solo bilancio non pagata pagato pagate ricevuta ricevuto ricevute', amountInput(t.amount), t.amount.toFixed(2).replace('.', ','), t.type === 'income' ? 'entrata' : 'uscita'].join(' '));
+  const hay = norm([noteOf(t), t.cat, isPaid(t) ? walletName(t.wallet) : 'solo bilancio non pagata pagato pagate ricevuta ricevuto ricevute', amountInput(t.amount), t.amount.toFixed(2).replace('.', ','), t.type === 'income' ? 'entrata' : 'uscita', t.bank || ''].join(' '));
   return words.every((w) => hay.includes(w));
 }
 function sortTx(list) {
   const pos = new Map(state.tx.map((t, i) => [t, i]));
   return list.sort((a, b) => b.date.localeCompare(a.date) || pos.get(b) - pos.get(a));
+}
+
+/* ============ IMPORTAZIONE: FILE DELLA BANCA E NOTIFICHE ============
+   Tutto avviene sul dispositivo. Il tipo di file si riconosce dal contenuto, non dal nome: Excel (.xlsx e il vecchio .xls),
+   CSV, le tabelle HTML o XML che alcune banche chiamano «.xls», oppure il testo in cui Comandi Rapidi salva le notifiche.
+   Percorso: importFile → readBankFile → findTable e tableItems (oppure readNotifLog) → openImport → sheetImport → submitImport. */
+const BANK_KEY = CONFIG.storageKey + '-file-banca'; /* per ogni formato: le colonne scelte a mano (preferenza del dispositivo) */
+const AUTO_HINT_KEY = CONFIG.storageKey + '-notifiche-chiuso';
+const friendly = (m) => Object.assign(new Error(m), { friendly: true }); /* errore con un testo da mostrare così com'è */
+const xmlDoc = (s) => new DOMParser().parseFromString(s, 'application/xml');
+const xmlAll = (n, name) => Array.from(n.getElementsByTagNameNS('*', name));
+const xmlAttr = (el, name) => { for (const a of el.attributes) if (a.localName === name) return a.value; return ''; };
+const filled = (row) => Array.from(row, (v) => (v === undefined || v === null ? '' : v)); /* niente buchi tra una cella e l'altra */
+const hasData = (row) => row.some((v) => v !== '');
+const NOT_EXCEL = 'Questo file non è un Excel leggibile. Prova a scaricare il CSV.';
+const LOCKED = 'Il file è protetto da una password: toglila e riprova.';
+
+async function readBankFile(file) {
+  const b = new Uint8Array(await file.arrayBuffer());
+  const starts = (...x) => x.every((v, i) => b[i] === v);
+  if (!b.length) throw friendly('Il file è vuoto.');
+  if (starts(0x50, 0x4b, 3, 4)) return { tables: await readXlsx(b) };
+  if (starts(0xd0, 0xcf, 0x11, 0xe0)) return { tables: readXls(b) };
+  if (starts(0x25, 0x50, 0x44, 0x46)) throw friendly('Questo è un PDF. Dal sito o dall’app della banca scarica la lista movimenti in Excel o CSV.');
+  const utf16 = starts(0xff, 0xfe) || starts(0xfe, 0xff);
+  if (!utf16 && b.subarray(0, 2000).includes(0)) throw friendly('Questo file non è un Excel né un CSV.');
+  const text = decodeText(b);
+  const head = text.slice(0, 4000);
+  if (/^\s*\{/.test(head)) return { backup: text };
+  if (/<(?:\w+:)?Workbook[\s>]/.test(head)) return { tables: readXmlSheet(text) };
+  if (/<(?:!doctype|html|head|meta|table|body)\b/i.test(head)) return { tables: readHtmlTables(text) };
+  if (/^\s?RH[A-Z0-9 ]{10}/.test(head)) throw friendly('Questo è un file CBI, pensato per le aziende. Dal sito della banca scarica la lista movimenti in Excel o CSV.');
+  const notif = readNotifLog(text);
+  return notif ? { notif } : { tables: [parseCsv(text)] };
+}
+function decodeText(b) {
+  if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(b);
+  if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder('utf-16be').decode(b);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(b); }
+  catch (e) { return new TextDecoder('windows-1252').decode(b); } /* i CSV salvati da Excel su Windows */
+}
+
+/* ---------- Excel .xlsx: uno ZIP di file XML, scompattato con le funzioni del browser ---------- */
+function zipIndex(b) {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  let p = b.length - 22;
+  const min = Math.max(0, b.length - 65557);
+  while (p >= min && v.getUint32(p, true) !== 0x06054b50) p--;
+  if (p < min) throw friendly('Il file sembra incompleto: scaricalo di nuovo.');
+  const out = new Map();
+  let q = v.getUint32(p + 16, true);
+  for (let i = v.getUint16(p + 10, true); i > 0 && q + 46 <= b.length && v.getUint32(q, true) === 0x02014b50; i--) {
+    const nl = v.getUint16(q + 28, true);
+    const name = new TextDecoder().decode(b.subarray(q + 46, q + 46 + nl)).replace(/\\/g, '/').toLowerCase();
+    out.set(name, { method: v.getUint16(q + 10, true), size: v.getUint32(q + 20, true), at: v.getUint32(q + 42, true) });
+    q += 46 + nl + v.getUint16(q + 30, true) + v.getUint16(q + 32, true);
+  }
+  return out;
+}
+async function unzip(b, e) {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const from = e.at + 30 + v.getUint16(e.at + 26, true) + v.getUint16(e.at + 28, true);
+  const raw = b.subarray(from, from + e.size);
+  if (e.method === 0) return raw;
+  if (typeof DecompressionStream === 'undefined') throw friendly('Questo browser è troppo vecchio per leggere gli Excel: aggiornalo oppure scarica il CSV.');
+  const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+/* I giorni di Excel sono numeri: 25569 è il 1° gennaio 1970 (24107 nei file che contano dal 1904) */
+function serialDate(n, y1904) {
+  if (!Number.isFinite(n)) return '';
+  const d = new Date((Math.floor(n + 1e-6) - (y1904 ? 24107 : 25569)) * 86400000);
+  return Number.isNaN(d.getTime()) ? '' : `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+}
+const isDateFormat = (id, code) => (id >= 14 && id <= 22) || (id >= 27 && id <= 36) || (id >= 50 && id <= 58) ||
+  (!!code && /[yd]/i.test(String(code).replace(/"[^"]*"|\[[^\]]*\]|\\.|standard/gi, '')));
+const colIndex = (s) => [...s.toUpperCase()].reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+const xmlText = (el) => xmlAll(el, 't').filter((t) => t.parentNode.localName !== 'rPh').map((t) => t.textContent).join('');
+async function readXlsx(b) {
+  const zip = zipIndex(b);
+  const get = async (path) => { const e = zip.get(path.toLowerCase()); return e ? new TextDecoder().decode(await unzip(b, e)) : ''; };
+  const rels = async (dir, name) => {
+    const out = new Map();
+    const xml = await get(`${dir}_rels/${name}.rels`);
+    if (xml) for (const r of xmlAll(xmlDoc(xml), 'Relationship')) {
+      out.set(r.getAttribute('Id'), { type: r.getAttribute('Type') || '', path: new URL(r.getAttribute('Target') || '', 'http://x/' + dir).pathname.slice(1) });
+    }
+    return out;
+  };
+  const main = [...(await rels('', '')).values()].find((r) => /\/officeDocument$/.test(r.type));
+  const book = main ? main.path : 'xl/workbook.xml';
+  if (!zip.has(book.toLowerCase())) throw friendly(zip.has('index/document.iwa') ? 'Questo è un file di Numbers: da Numbers esportalo in Excel o CSV.' : NOT_EXCEL);
+  const dir = book.slice(0, book.lastIndexOf('/') + 1);
+  const parts = await rels(dir, book.slice(dir.length));
+  const part = async (re) => { const r = [...parts.values()].find((x) => re.test(x.type)); const xml = r ? await get(r.path) : ''; return xml ? xmlDoc(xml) : null; };
+  const doc = xmlDoc(await get(book));
+  const pr = xmlAll(doc, 'workbookPr')[0];
+  const y1904 = !!pr && /^(1|true)$/.test(xmlAttr(pr, 'date1904'));
+  const strings = await part(/\/sharedStrings$/);
+  const sst = strings ? xmlAll(strings, 'si').map(xmlText) : [];
+  const styles = await part(/\/styles$/);
+  let dateStyle = [];
+  if (styles) {
+    const codes = new Map(xmlAll(styles, 'numFmt').map((n) => [Number(xmlAttr(n, 'numFmtId')), xmlAttr(n, 'formatCode')]));
+    const xfs = xmlAll(styles, 'cellXfs')[0];
+    if (xfs) dateStyle = xmlAll(xfs, 'xf').map((x) => { const id = Number(xmlAttr(x, 'numFmtId')) || 0; return isDateFormat(id, codes.get(id)); });
+  }
+  const tables = [];
+  for (const s of xmlAll(doc, 'sheet').slice(0, 12)) {
+    const r = parts.get(xmlAttr(s, 'id'));
+    const xml = r && /\/worksheet$/.test(r.type) ? await get(r.path) : '';
+    if (xml) tables.push(xlsxRows(xmlDoc(xml), sst, dateStyle, y1904));
+  }
+  return tables;
+}
+function xlsxRows(doc, sst, dateStyle, y1904) {
+  const rows = [];
+  for (const r of xmlAll(doc, 'row')) {
+    const row = [];
+    let c = 0;
+    for (const cell of r.children) {
+      if (cell.localName !== 'c') continue;
+      const ref = /^[A-Z]+/i.exec(xmlAttr(cell, 'r'));
+      if (ref) c = colIndex(ref[0]);
+      const type = xmlAttr(cell, 't') || 'n';
+      const val = Array.from(cell.children).find((x) => x.localName === 'v');
+      const raw = val ? val.textContent : '';
+      let v = '';
+      if (type === 'inlineStr') v = xmlText(cell);
+      else if (type === 's') v = raw === '' ? '' : sst[Number(raw)] || '';
+      else if (type === 'n') { if (raw !== '') v = dateStyle[Number(xmlAttr(cell, 's')) || 0] ? serialDate(Number(raw), y1904) : Number(raw); }
+      else if (type !== 'e' && type !== 'b') v = raw;
+      row[c++] = typeof v === 'string' ? v.trim() : v;
+    }
+    const full = filled(row);
+    if (hasData(full)) rows.push(full);
+  }
+  return rows;
+}
+
+/* ---------- Il vecchio Excel .xls: un contenitore OLE2 (come un piccolo disco) con dentro il flusso «Workbook» ---------- */
+function oleStream(b, names) {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const u32 = (p) => (p + 4 <= b.length ? v.getUint32(p, true) : 0xffffffff);
+  const size = 1 << v.getUint16(30, true), mini = 1 << v.getUint16(32, true);
+  const at = (s) => (s + 1) * size, LAST = 0xfffffff0; /* da qui in su sono segnali di fine, non settori */
+  const fatAt = [];
+  for (let i = 0; i < 109; i++) fatAt.push(u32(76 + i * 4));
+  for (let s = u32(68), guard = 0; s < LAST && guard < 4096; guard++) {
+    for (let i = 0; i < size / 4 - 1; i++) fatAt.push(u32(at(s) + i * 4));
+    s = u32(at(s) + size - 4);
+  }
+  const fat = [];
+  for (const s of fatAt) if (s < LAST) for (let i = 0; i < size / 4; i++) fat.push(u32(at(s) + i * 4));
+  const chain = (start, table) => { const out = []; for (let s = start; s < LAST && out.length <= table.length; s = table[s]) out.push(s); return out; };
+  const join = (list) => {
+    const out = new Uint8Array(list.reduce((a, p) => a + p.length, 0));
+    let q = 0;
+    for (const p of list) { out.set(p, q); q += p.length; }
+    return out;
+  };
+  const read = (start) => join(chain(start, fat).map((s) => b.subarray(at(s), at(s) + size)));
+  const dir = read(u32(48)), dv = new DataView(dir.buffer);
+  const entries = [];
+  for (let p = 0; p + 128 <= dir.length; p += 128) {
+    const len = Math.min(64, dv.getUint16(p + 64, true));
+    entries.push({ name: new TextDecoder('utf-16le').decode(dir.subarray(p, p + Math.max(0, len - 2))).toLowerCase(), start: dv.getUint32(p + 116, true), size: dv.getUint32(p + 120, true) });
+  }
+  const e = entries.find((x) => names.includes(x.name));
+  if (!e) throw friendly(entries.some((x) => x.name === 'encryptedpackage') ? LOCKED : NOT_EXCEL);
+  if (e.size >= u32(56)) return read(e.start).subarray(0, e.size);
+  /* i flussi piccoli stanno in un'area a parte, divisa in pezzi da 64 byte */
+  const area = read(entries[0].start), mf = read(u32(60)), mv = new DataView(mf.buffer), table = [];
+  for (let p = 0; p + 4 <= mf.length; p += 4) table.push(mv.getUint32(p, true));
+  return join(chain(e.start, table).map((s) => area.subarray(s * mini, (s + 1) * mini))).subarray(0, e.size);
+}
+function readXls(b) {
+  const w = oleStream(b, ['workbook', 'book']);
+  const v = new DataView(w.buffer, w.byteOffset, w.byteLength);
+  const u16 = (p) => v.getUint16(p, true);
+  const v8 = u16(4) >= 0x0600; /* Excel 97 e successivi; prima i testi erano a un byte */
+  const chars = (p, n, wide) => new TextDecoder(wide ? 'utf-16le' : 'windows-1252').decode(w.subarray(p, p + n * (wide ? 2 : 1)));
+  const text = (p) => {
+    if (!v8) return chars(p + 2, u16(p), false);
+    const f = w[p + 2];
+    return chars(p + 3 + (f & 8 ? 2 : 0) + (f & 4 ? 4 : 0), u16(p), f & 1);
+  };
+  const rk = (p) => {
+    const x = v.getInt32(p, true), t = new DataView(new ArrayBuffer(8));
+    t.setInt32(4, x & ~3, true);
+    return (x & 2 ? x >> 2 : t.getFloat64(0, true)) / (x & 1 ? 100 : 1);
+  };
+  /* scorre i record di un foglio, dal suo inizio (0x0809) alla sua fine (0x000a), saltando i grafici annidati */
+  const scan = (p, fn) => {
+    for (let depth = 0; p + 4 <= w.length;) {
+      const id = u16(p), n = u16(p + 2), d = p + 4;
+      if (id === 0x0809) depth++;
+      else if (id === 0x000a) { if (--depth <= 0) return; }
+      else if (depth === 1) fn(id, d, n);
+      p = d + n;
+    }
+  };
+  let y1904 = false, last = 0;
+  const sheets = [], codes = new Map(), xf = [], strings = [];
+  scan(0, (id, d, n) => {
+    if (id === 0x002f) throw friendly(LOCKED);
+    if (id === 0x0022) y1904 = u16(d) === 1;
+    if (id === 0x0085 && w[d + 5] === 0) sheets.push(v.getUint32(d, true));
+    if (id === 0x041e) codes.set(u16(d), v8 ? text(d + 2) : chars(d + 3, w[d + 2], false));
+    if (id === 0x00e0) xf.push(u16(d + 2));
+    if (id === 0x00fc || (id === 0x003c && last === 0x00fc)) { strings.push(w.subarray(d, d + n)); last = 0x00fc; } else last = id;
+  });
+  const sst = xlsStrings(strings);
+  const dateXf = xf.map((f) => isDateFormat(f, codes.get(f)));
+  return sheets.slice(0, 12).map((from) => {
+    const rows = new Map();
+    let formula = null;
+    const put = (r, c, val, x) => {
+      if (!rows.has(r)) rows.set(r, []);
+      rows.get(r)[c] = typeof val === 'string' ? val.trim() : dateXf[x] ? serialDate(val, y1904) : val;
+    };
+    scan(from, (id, d, n) => {
+      if (n < 6 && id !== 0x0207) return;
+      const r = u16(d), c = u16(d + 2), x = u16(d + 4);
+      if (id === 0x00fd) put(r, c, sst[v.getUint32(d + 6, true)] || '', x);
+      else if (id === 0x0203) put(r, c, v.getFloat64(d + 6, true), x);
+      else if (id === 0x027e) put(r, c, rk(d + 6), x);
+      else if (id === 0x00bd) for (let i = 0; i < (n - 6) / 6; i++) put(r, c + i, rk(d + 6 + i * 6), u16(d + 4 + i * 6));
+      else if (id === 0x0204 || id === 0x00d6) put(r, c, text(d + 6), x);
+      else if (id === 0x0006) { if (u16(d + 12) !== 0xffff) put(r, c, v.getFloat64(d + 6, true), x); else if (w[d + 6] === 0) formula = [r, c, x]; }
+      else if (id === 0x0207 && formula) { put(formula[0], formula[1], text(d), formula[2]); formula = null; }
+    });
+    return [...rows.entries()].sort((a, z) => a[0] - z[0]).map(([, r]) => filled(r)).filter(hasData);
+  });
+}
+/* La tabella dei testi di un .xls può proseguire su più record: se un testo è spezzato, il pezzo dopo riparte con un byte che dice se è a 1 o 2 byte */
+function xlsStrings(parts) {
+  const out = [];
+  if (!parts.length) return out;
+  const total = new DataView(parts[0].buffer, parts[0].byteOffset, 8).getUint32(4, true);
+  let k = 0, p = 8;
+  const byte = () => { while (k < parts.length && p >= parts[k].length) { k++; p = 0; } return k < parts.length ? parts[k][p++] : 0; };
+  const u16 = () => { const lo = byte(); return lo | (byte() << 8); };
+  while (out.length < total && k < parts.length) {
+    let left = u16(), s = '';
+    const f = byte();
+    let wide = f & 1;
+    const runs = f & 8 ? u16() : 0;
+    const extra = f & 4 ? u16() + u16() * 65536 : 0;
+    while (left > 0 && k < parts.length) {
+      if (p >= parts[k].length) { k++; p = 0; if (k < parts.length) wide = parts[k][p++] & 1; continue; }
+      const w = wide ? 2 : 1, take = Math.min(left, Math.floor((parts[k].length - p) / w));
+      if (!take) { p = parts[k].length; continue; }
+      s += new TextDecoder(wide ? 'utf-16le' : 'windows-1252').decode(parts[k].subarray(p, p + take * w));
+      p += take * w;
+      left -= take;
+    }
+    for (let i = runs * 4 + extra; i > 0; i--) byte();
+    out.push(s);
+  }
+  return out;
+}
+
+/* ---------- Tabelle HTML e XML con estensione .xls, e CSV ---------- */
+function readHtmlTables(text) {
+  const doc = new DOMParser().parseFromString(text, 'text/html');
+  const tables = Array.from(doc.querySelectorAll('table')).filter((t) => !t.querySelector('table')).map((t) => Array.from(t.rows, (r) => {
+    const out = [];
+    for (const c of r.cells) {
+      out.push(c.textContent.replace(/\s+/g, ' ').trim());
+      for (let i = 1; i < Math.min(c.colSpan || 1, 40); i++) out.push('');
+    }
+    return out;
+  }).filter(hasData));
+  if (tables.length > 1) tables.push(tables.flat()); /* intestazione e righe a volte stanno in due tabelle diverse */
+  return tables;
+}
+function readXmlSheet(text) {
+  return xmlAll(xmlDoc(text.trim()), 'Worksheet').map((ws) => xmlAll(ws, 'Row').map((r) => {
+    const out = [];
+    let c = 0;
+    for (const cell of r.children) {
+      if (cell.localName !== 'Cell') continue;
+      if (Number(xmlAttr(cell, 'Index'))) c = Number(xmlAttr(cell, 'Index')) - 1;
+      const d = xmlAll(cell, 'Data')[0];
+      const s = d ? d.textContent.trim() : '', type = d ? xmlAttr(d, 'Type') : '';
+      out[c] = type === 'Number' && s !== '' ? Number(s) : type === 'DateTime' ? s.slice(0, 10) : s;
+      c += 1 + (Number(xmlAttr(cell, 'MergeAcross')) || 0);
+    }
+    return filled(out);
+  }).filter(hasData));
+}
+function splitCsv(text, sep, noQuotes) {
+  const rows = [];
+  let row = [], cell = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch !== '"') cell += ch;
+      else if (text[i + 1] === '"') { cell += '"'; i++; }
+      else quoted = false;
+    } else if (ch === '"' && !noQuotes && !cell.trim()) { quoted = true; cell = ''; }
+    else if (ch === sep) { row.push(cell.trim()); cell = ''; }
+    else if (ch === '\n') { row.push(cell.trim()); rows.push(row); row = []; cell = ''; }
+    else cell += ch;
+  }
+  if (quoted && !noQuotes) return splitCsv(text, sep, true); /* una virgoletta mai chiusa: la tratto come un carattere qualsiasi */
+  row.push(cell.trim());
+  rows.push(row);
+  return rows;
+}
+function parseCsv(text) {
+  let t = text.replace(/\r\n?/g, '\n'), sep = ';', best = 0;
+  const forced = /^\s*sep=(.)\n/i.exec(t);
+  if (forced) { sep = forced[1]; t = t.slice(forced[0].length); }
+  else {
+    /* il separatore giusto è quello che divide più righe nello stesso numero di colonne */
+    const lines = t.split('\n').filter((l) => l.trim()).slice(0, 200);
+    for (const s of [';', '\t', ',', '|']) {
+      const count = new Map();
+      for (const l of lines) { const n = splitCsv(l, s)[0].length; if (n > 1) count.set(n, (count.get(n) || 0) + 1); }
+      for (const [n, k] of count) if (k * Math.min(n, 12) > best) { best = k * Math.min(n, 12); sep = s; }
+    }
+  }
+  return splitCsv(t, sep).filter(hasData);
+}
+
+/* ---------- Numeri e date come li scrivono le banche ---------- */
+/* «-1.234,56», «1,234.56», «12,50-», «(12,50)», «+ 12,50 €»; NaN se non è un importo */
+function bankNumber(v) {
+  if (typeof v === 'number') return v;
+  const s = String(v == null ? '' : v).replace(/€|euro?|[\s\u00a0\u202f'’]/gi, '').replace(/[−–]/g, '-');
+  const m = /^(\(?)([+-]?)([\d.,]+)([+-]?)(\)?)$/.exec(s);
+  if (!m || !/\d/.test(m[3]) || /^\d{1,2}\.\d{1,2}\.\d{2,4}$/.test(m[3])) return NaN; /* 24.12.2026 è una data */
+  const n = m[3], c = n.lastIndexOf(','), d = n.lastIndexOf('.');
+  /* il segno dei decimali è l'ultimo; gruppi di tre cifre soltanto (1.234) sono migliaia */
+  const mark = c >= 0 && d >= 0 ? (c > d ? ',' : '.') : /^\d{1,3}(?:[.,]\d{3})+$/.test(n) ? '' : c >= 0 ? ',' : '.';
+  const p = mark ? n.split(mark) : [n];
+  if (p.length > 2) return NaN;
+  const val = Number(`${p[0].replace(/[.,]/g, '') || 0}.${p[1] || 0}`);
+  return m[2] === '-' || m[4] === '-' || (m[1] && m[5]) ? -val : val;
+}
+const MONTH_NUM = { gen: 1, jan: 1, feb: 2, mar: 3, apr: 4, mag: 5, may: 5, giu: 6, jun: 6, lug: 7, jul: 7, ago: 8, aug: 8, set: 9, sep: 9, ott: 10, oct: 10, nov: 11, dic: 12, dec: 12 };
+function ymd(y, m, d) {
+  y = Number(y); m = Number(m); d = Number(d);
+  if (y < 100) y += 2000;
+  if (!(y > 1979 && y < 2100 && m >= 1 && m <= 12 && d >= 1 && d <= new Date(y, m, 0).getDate())) return '';
+  return `${y}-${pad(m)}-${pad(d)}`;
+}
+/* Data all'inizio del testo, con o senza ora; mdy = mese prima del giorno, all'americana */
+function bankDate(v, mdy) {
+  if (typeof v === 'number') return v > 29000 && v < 75000 ? serialDate(v) : '';
+  const s = String(v == null ? '' : v).trim().toLowerCase();
+  let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)/.exec(s) || /^(20\d{2})([01]\d)([0-3]\d)$/.exec(s);
+  if (m) return ymd(m[1], m[2], m[3]);
+  m = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})(?!\d)/.exec(s);
+  if (m) return mdy ? ymd(m[3], m[1], m[2]) : ymd(m[3], m[2], m[1]);
+  m = /^(?:[a-zà-ù]{3,9}[.,]?\s+)?(\d{1,2})[\s./-]+([a-z]{3})[a-z]*[.,]?[\s./-]+(\d{4}|\d{2})(?!\d)/.exec(s);
+  if (m) return ymd(m[3], MONTH_NUM[m[2]], m[1]);
+  m = /^([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/.exec(s);
+  return m ? ymd(m[3], MONTH_NUM[m[1]], m[2]) : '';
+}
+
+/* ---------- Quali colonne contengono data, importo e descrizione ---------- */
+/* Per ogni ruolo i nomi usati dalle banche, dal preferito in giù: la data dell'operazione vale più di quella contabile o di valuta */
+const BANK_COLS = {
+  date: [/^(data|date)( e)?( ora)?( di| della| dell| d)? ?(operazione|transazione|movimento|esecuzione|acquisto|pagamento|inizio|op)\b|^(transaction|started) date/, /^(data|date|giorno)( e)?( ora)?$/, /^data( di)? (contab|registr|complet|cont\b|reg\b)|^(booking|completed|posting) date/, /^(data|date) |date$|^valuta$/],
+  amount: [/^(importo|amount)( eur| euro)?$|^ammontare/, /^(importo|amount|somma|controvalore)/, /^(valore|totale|netto|net|total|lordo|gross|movimento)$/],
+  in: [/^(entrat|accredit|aver[ei]|in entrata|credit[oi]?\b|importo (in )?(entrata|accredit|aver|a credito|credito)|money in|paid in)/],
+  out: [/^(uscit|addebit|dare|in uscita|debit[oi]?\b|importo (in )?(uscita|addebit|dare|a debito|debito)|money out|paid out)/],
+  bal: [/^(saldo|balance|disponibile)/],
+  fee: [/^(fee|costo|commission[ei]|tariffa)$/],
+  cur: [/^(divisa|valuta|currency|ccy|moneta|val)$/],
+  sign: [/^(segno|d ?a|d ?c|c ?d|dare avere|verso|direzione)$/],
+  state: [/^(stato|state|status|contabilizzazione)/],
+  cat: [/^(categoria|category|moneymap)/],
+  who: [/^(partner name|payee|beneficiari|esercente|merchant|controparte|counterparty|ordinante|destinatario|nome|name|negozio)/],
+  desc: [/^(descrizion|description|operazion|dettagl|causale|motivo|oggetto|concetto|titolo|title|testo|note)|descri|reference|riferiment|osservazion/],
+  kind: [/^(tipo|tipologia|type|transaction type|mezzo)/],
+  acc: [/^(conto (o|e) carta|carta (o|e) conto)$/, /^((n|nr|num|numero) )?(di )?(conto|carta|rapporto)( utilizzat[ao])?$/, /^(account|card)( name| no)?$|^card number$/, /^(product|prodotto)$/]
+};
+const BANK_SKIP = /original|cambio|exchange|iban|inizial/;
+const headNorm = (v) => (typeof v === 'string' && v.length <= 60 ? norm(v).replace(/[^a-z0-9]+/g, ' ').trim() : '');
+const isMoney = (v) => Number.isFinite(bankNumber(v));
+const isDay = (v) => !!(bankDate(v) || bankDate(v, true));
+
+/* Cerca la riga con i nomi delle colonne (prima ci sono spesso i dati del conto) e verifica che sotto ci siano davvero date e importi */
+function findTable(rows) {
+  for (let h = 0; h < Math.min(rows.length, 120); h++) {
+    const heads = rows[h].map(headNorm);
+    if (!['amount', 'in', 'out'].some((k) => heads.some((x) => BANK_COLS[k].some((re) => re.test(x)))) || !heads.some((x) => BANK_COLS.date.some((re) => re.test(x)))) continue;
+    /* in qualche CSV i nomi sono spostati di una colonna rispetto ai dati */
+    for (const off of [0, -1, 1]) {
+      const cols = mapColumns(heads, rows.slice(h + 1, h + 400), off);
+      if (cols) return { ...cols, from: h + 1, heads: rows[h], off, sure: true };
+    }
+  }
+  return guessColumns(rows);
+}
+function mapColumns(heads, body, off) {
+  const memo = new Map();
+  const col = (i) => { if (!memo.has(i)) memo.set(i, body.map((r) => r[i]).filter((v) => v !== undefined && v !== '')); return memo.get(i); };
+  const share = (i, test) => (col(i).length ? col(i).filter(test).length / col(i).length : 0);
+  const need = off ? 0.9 : 0.6;
+  const find = (role, ok) => {
+    for (const re of BANK_COLS[role]) for (let i = 0; i < heads.length; i++) if (i + off >= 0 && re.test(heads[i]) && !BANK_SKIP.test(heads[i]) && ok(i + off)) return i + off;
+    return -1;
+  };
+  const date = find('date', (i) => share(i, isDay) >= need);
+  if (date < 0) return null;
+  const amount = find('amount', (i) => i !== date && share(i, isMoney) >= need);
+  const oneSide = (i) => i !== date && i !== amount && (!col(i).length || share(i, isMoney) >= need);
+  const cIn = find('in', oneSide), cOut = find('out', (i) => i !== cIn && oneSide(i));
+  const two = cIn >= 0 && cOut >= 0 && col(cIn).length + col(cOut).length > 0;
+  if (!two && amount < 0) return null;
+  const words = (list) => (i) => share(i, (v) => list.test(norm(v))) >= 0.8;
+  const money = two ? { in: cIn, out: cOut } : { amount };
+  const used = [date, ...Object.values(money)];
+  const texts = [];
+  for (const role of ['who', 'desc', 'kind']) heads.forEach((x, i) => {
+    const at = i + off;
+    if (at >= 0 && !used.includes(at) && !texts.includes(at) && !BANK_SKIP.test(x) && BANK_COLS[role].some((re) => re.test(x)) && share(at, (v) => /[a-z]{2}/i.test(v)) >= 0.5) texts.push(at);
+  });
+  const wide = Math.max(...body.map((r) => r.length), 0);
+  if (texts.length) for (let i = Math.max(...texts) + 1; i < wide && !heads[i - off]; i++) if (!used.includes(i) && share(i, (v) => /[a-z]{2}/i.test(v) && !isDay(v)) >= 0.5) texts.push(i);
+  if (!texts.length) {
+    let best = -1, len = 3;
+    for (let i = 0; i < wide; i++) {
+      const c = used.includes(i) ? [] : col(i).filter((v) => typeof v === 'string' && !isDay(v) && !isMoney(v));
+      const avg = c.length ? c.reduce((a, v) => a + v.length, 0) / c.length : 0;
+      if (avg > len) { len = avg; best = i; }
+    }
+    if (best >= 0) texts.push(best);
+  }
+  return {
+    date, ...money, texts,
+    bal: find('bal', (i) => share(i, isMoney) >= 0.6),
+    fee: find('fee', (i) => !used.includes(i) && share(i, isMoney) >= 0.6),
+    cur: find('cur', words(/^([a-z]{3}|euro|€)$/)),
+    sign: two ? -1 : find('sign', words(/^(d|a|c|\+|-|dare|avere|debito|credito|addebito|accredito|entrata|uscita|debit|credit)$/)),
+    state: find('state', words(/contab|complet|pend|attesa|sospes|corso|revert|declin|fail|annull|rifiut|stornat|esegui|autorizz|^(si|no)$/)),
+    cat: find('cat', (i) => share(i, (v) => /[a-z]{2}/i.test(v)) >= 0.5),
+    /* il tuo conto o la tua carta, quando il file ne contiene più di uno: pochi valori che si ripetono */
+    acc: find('acc', (i) => !used.includes(i) && !texts.includes(i) && col(i).length >= body.length * 0.7 && new Set(col(i).map(String)).size <= 8)
+  };
+}
+/* Nessun nome riconosciuto: provo dal contenuto, e poi chiedo conferma */
+function guessColumns(rows) {
+  const body = rows.filter((r) => r.some((v) => typeof v === 'string' && isDay(v))).slice(0, 400);
+  if (!body.length) return null;
+  const wide = Math.max(...body.map((r) => r.length));
+  const stat = [];
+  for (let i = 0; i < wide; i++) {
+    const c = body.map((r) => r[i]).filter((v) => v !== undefined && v !== '');
+    const n = c.length || 1, plain = c.filter((v) => typeof v === 'string' && !isDay(v) && !isMoney(v));
+    stat.push({ i, full: c.length, day: c.filter(isDay).length / n, money: c.filter((v) => isMoney(v) && !isDay(v)).length / n, len: plain.reduce((a, v) => a + v.length, 0) / n });
+  }
+  const date = stat.find((s) => s.day >= 0.7 && s.full >= body.length / 2);
+  const amount = stat.find((s) => s !== date && s.money >= 0.7);
+  if (!date || !amount) return null;
+  const text = stat.filter((s) => s !== date && s !== amount && s.len > 2).sort((a, z) => z.len - a.len)[0];
+  const from = rows.indexOf(body[0]);
+  return { date: date.i, amount: amount.i, texts: text ? [text.i] : [], bal: -1, fee: -1, cur: -1, sign: -1, state: -1, cat: -1, from, heads: from > 0 ? rows[from - 1] : [], off: 0, sure: false };
+}
+
+/* ---------- Dalle righe del file ai movimenti ---------- */
+const round2 = (v) => Math.round(v * 100) / 100;
+function tableItems(rows, c) {
+  const body = rows.slice(c.from);
+  const days = body.map((r) => /^(\d{1,2})[-/.](\d{1,2})[-/.]\d{2,4}/.exec(String(r[c.date] || ''))).filter(Boolean);
+  const mdy = days.some((m) => Number(m[2]) > 12) && !days.some((m) => Number(m[1]) > 12);
+  const at = (r, i) => (i >= 0 && r[i] !== undefined ? r[i] : '');
+  const items = [];
+  let skipped = 0, bal = null, balRank = 0, run = [];
+  /* il saldo scritto fuori dall'elenco: «Saldo finale: 1.234,56» in una cella sola o in due vicine; quello iniziale non serve */
+  const readBal = (r) => r.forEach((v, i) => {
+    const s = norm(v);
+    if (!/^saldo\b/.test(s) || /inizial|preceden/.test(s)) return;
+    const rank = /final/.test(s) ? 3 : /contab|attual/.test(s) ? 2 : 1;
+    const own = /(-?\d[\d.]*,\d{2})\s*(?:€|eur)?\s*$/i.exec(String(v));
+    const near = own ? bankNumber(own[1]) : r.slice(i + 1).map(bankNumber).find((n) => Number.isFinite(n));
+    if (Number.isFinite(near) && rank > balRank) { bal = round2(near); balRank = rank; }
+  });
+  rows.slice(0, c.from).forEach(readBal);
+  for (const r of body) {
+    const texts = [];
+    for (const i of c.texts) { const s = String(at(r, i)).replace(/\s+/g, ' ').trim(); if (s && !texts.some((x) => norm(x) === norm(s))) texts.push(s); }
+    if (texts.length && /^saldo\b/i.test(texts[0])) { readBal(r); continue; }
+    const date = bankDate(at(r, c.date), mdy);
+    if (!date) { readBal(r); continue; }
+    let v;
+    if (c.amount === undefined) {
+      const a = bankNumber(at(r, c.in)), u = bankNumber(at(r, c.out));
+      v = Number.isFinite(a) || Number.isFinite(u) ? (a || 0) - Math.abs(u || 0) : NaN;
+    } else {
+      v = bankNumber(at(r, c.amount));
+      const sg = norm(at(r, c.sign));
+      if (sg) v = /^(d|-|dare|debit|addebit|uscit)/.test(sg) ? -Math.abs(v) : Math.abs(v);
+    }
+    const fee = bankNumber(at(r, c.fee));
+    if (Number.isFinite(fee)) v -= Math.abs(fee);
+    if (!Number.isFinite(v) || Math.abs(v) < 0.005) { skipped++; continue; }
+    const st = norm(at(r, c.state)), cur = norm(at(r, c.cur));
+    const flag = /non contab|^no$|pend|attesa|sospes|in corso|^autorizz/.test(st) ? 'pending' : /revert|declin|fail|annull|rifiut|stornat/.test(st) ? 'refused' : cur && !/^(eur|euro|€)$/.test(cur) ? 'cur' : '';
+    const run1 = bankNumber(at(r, c.bal));
+    if (Number.isFinite(run1)) run.push([date, run1]);
+    items.push({ date, v: round2(v), texts, hint: norm(at(r, c.cat)), flag, cur: cur.toUpperCase(), acc: c.acc >= 0 ? String(at(r, c.acc)).trim() : '' });
+  }
+  /* saldo riga per riga: vale quello del movimento più recente, che sta in cima o in fondo secondo l'ordine del file */
+  if (bal === null && run.length) bal = round2(run[0][0] >= run[run.length - 1][0] ? run[0][1] : run[run.length - 1][1]);
+  const plus = items.filter((it) => it.v > 0).length;
+  /* un solo importo senza segni meno (tipico delle carte di credito): di solito sono spese */
+  const flip = c.amount !== undefined && c.sign < 0 && items.length > 0 && plus === items.length;
+  return { items, skipped, bal, flip, canFlip: c.amount !== undefined && c.sign < 0 && plus > items.length * 0.7 };
+}
+
+/* ---------- Di quale conto o carta si parla ---------- */
+const BANK_NAMES = ['Revolut', 'N26', 'isybank', 'Intesa Sanpaolo', 'buddybank', 'UniCredit', 'Fineco', 'Postepay', 'BancoPosta', 'Hype', 'BBVA', 'BPER', 'Banco BPM', 'BNL', 'Mediolanum', 'Crédit Agricole', 'Credem', 'Monte dei Paschi', 'Widiba', 'illimity', 'Banca Sella', 'Trade Republic', 'Wise', 'Satispay', 'PayPal', 'American Express', 'Nexi', 'Tinaba', 'bunq', 'Klarna', 'Findomestic', 'Deutsche Bank'];
+const accKey = (s) => norm(s).replace(/[^a-z0-9]+/g, ' ').trim();
+/* Il nome della banca, se nel testo c'è */
+const bankIn = (s) => { const t = ` ${accKey(s)} `; return BANK_NAMES.find((b) => t.includes(` ${accKey(b)} `)) || ''; };
+/* Le banche che nel file non scrivono il proprio nome si riconoscono dai nomi delle colonne */
+const BANK_HEADS = [[/started date.*completed date|data di inizio.*data di completamento/, 'Revolut'], [/payment reference.*amount eur/, 'N26'], [/conto o carta.*contabilizzazione/, 'Intesa Sanpaolo'], [/descrizione completa|moneymap/, 'Fineco'], [/^data registrazione data valuta descrizione importo/, 'UniCredit']];
+/* «Conto 1000/00001234» diventa «Intesa Sanpaolo *1234», «Carta XXXX 5678» diventa «Carta *5678», «Current» resta «Revolut» */
+function accLabel(raw, bank) {
+  const num = (/(\d{2,4})\D*$/.exec(raw) || [])[1];
+  if (num) return `${/\b(?:cart|card)/i.test(raw) ? `Carta ${bank}`.trim() : bank || 'Conto'} *${num}`;
+  return /^(?:current|attuale|main(?: account)?|principale|conto(?: (?:principale|corrente))?)?$/.test(norm(raw)) ? bank : `${bank} ${prettyName(raw)}`.trim();
+}
+
+/* ---------- Titoli leggibili ---------- */
+/* Da «PAGAMENTO POS 25,40 EUR DEL 01.09.2026 A (ITA) ESSELUNGA MILANO CARTA *0000» a «Esselunga Milano».
+   Il testo intero della banca resta nel movimento (campo bank), così non si perde niente. */
+const BANK_OP = 'pagament\\w*|operazion\\w*|acquist\\w*|addebit\\w*|accredit\\w*|bonific\\w*|disposizion\\w*|transazion\\w*|utilizz\\w*|commission\\w*|effettuat\\w*|eseguit\\w*|dispost\\w*|ricevut\\w*|istantane\\w*|payment|purchase|sepa|sdd|pos';
+const BANK_FILL = 'immediat\\w*|europe\\w*|estero|sepa|sct|sdd|rid|pos|e-?commerce|contactless|pagobancomat|bancomat|visa|mastercard|maestro|debit\\w*|credit\\w*|prepagat\\w*|on ?line|internet|web|carta|card|dirett\\w*|preautorizzat\\w*|core|b2b|postamat|direct|transfer|italia|from|con|su|per|tramite|mediante|via|di|da|del|della|dal|a|in|il|la|lo|e|o|voi|noi|vostro|vostra|vs|nostro|tuo|favore|n|nr|num';
+const BANK_LEAD = new RegExp(`^(?:(?:${BANK_OP})\\b[\\s.:,;*/-]*)(?:(?:${BANK_OP}|${BANK_FILL})\\b[\\s.:,;*/-]*)*`, 'i');
+const BANK_CUT = /\s+(?:causale|carta|data|banca|ben\b[.:]|ord\b[.:]|benef\w*|ordinante|mitt\w*|mandato|cod\b|codice|iban|trn|cro|rif\b|commission\w*|importo|cambio|tasso|controvalore|nr?\.|alle ore|il \d|del \d).*$/i;
+const BANK_NOISE = [
+  /https?:\/\/(?:www\.)?|\bwww\./gi,
+  /\b[a-z]{2}\d{2}[a-z]\d{10}[a-z0-9]{12}\b/gi,
+  /(?:€|\beuro?\b)\s*-?\d[\d.,]*|-?\d[\d.,]*\s*(?:€|euro?\b)/gi,
+  /(?:\b(?:del|il|in data|data)\s+)?\b\d{1,2}[./-]\d{1,2}[./-]\d{2,4}\b/gi,
+  /\b(?:alle\s+)?ore\s*\d{1,2}[:.]?\d{2}\b|\b\d{1,2}:\d{2}(?::\d{2})?\b/gi,
+  /\b(?:carta|card)\s*(?:n\.?|num\.?)?\s*[*x\d][*x\d\s.-]*/gi,
+  /\b[\dx*]{4}(?:[\s-][\dx*]{4})+\b|[*x]{2,}\s*\d{2,}|\*\d{3,}/gi,
+  /\((?:ita?|italy|italia|[a-z]{2})\)/gi,
+  /[\s,]+(?:s\.?\s?p\.?\s?a|s\.?\s?r\.?\s?l\.?\s?s?|s\.?\s?n\.?\s?c|s\.?\s?a\.?\s?s)\b\.?/gi,
+  /\b(?:mandato|cod\.? ?disp\.?|trn|cro|aut\.?|rif\.?|id|nr?\.|num\.)\s*:?\s*[a-z]{0,4}\d[\w./-]*/gi
+];
+const BANK_TAIL = /[\s,]+(?:gmbh|ltd|inc|ita|ab)$/i;
+const NAME_SMALL = new Set(['di', 'da', 'del', 'della', 'dei', 'delle', 'al', 'alla', 'e', 'ed', 'o', 'in', 'su', 'per', 'con', 'a', 'il', 'lo', 'la', 'le', 'gli', 'i', 'of', 'the', 'and']);
+const NAME_UPPER = new Set(['atm', 'eni', 'ip', 'tim', 'ovs', 'inps', 'dhl', 'ups', 'gls', 'bnl', 'bpm', 'kfc', 'rai', 'a2a', 'md', 'h&m', 'q8']);
+/* TUTTO MAIUSCOLO diventa Maiuscole Normali; i testi già scritti bene restano come sono */
+function prettyName(s) {
+  const t = s.trim();
+  const shout = !/[a-z]/.test(t);
+  return cap(t.split(/\s+/).map((w, i) => {
+    const l = w.toLowerCase();
+    if (NAME_UPPER.has(l)) return l.toUpperCase();
+    if (/^[\w-]+(?:\.[\w-]+)*\.[a-z]{2,3}$/.test(l)) return cap(l); /* un sito, come Amazon.it */
+    if (i && NAME_SMALL.has(l)) return l;
+    if (!shout && (w.length < 4 || w !== w.toUpperCase())) return w;
+    return l.replace(/(^|[^a-zà-ÿ0-9])([a-zà-ÿ])/g, (m, a, x) => a + x.toUpperCase()).replace(/(['’])S\b/g, '$1s');
+  }).join(' '));
+}
+function bankCore(s) {
+  let t = ' ' + s.replace(/^\s*(?:card transaction of .{0,30}?issued by|(?:received|sent) money (?:from|to))\s+/i, '');
+  for (const re of BANK_NOISE) t = t.replace(re, ' ');
+  t = t.replace(/\b\w{6,}\b/g, (w) => ((w.match(/\d/g) || []).length > 4 ? ' ' : w)); /* codici */
+  t = t.replace(/[«»"“”]/g, ' ').replace(/\s+(?=[;,.\s])/g, '').trim().replace(BANK_LEAD, '').replace(/^(?:paypal|sumup|sq|zettle|axerve|nexi)\s*\*\s*/i, '').replace(/^amzn\b.*$/i, 'Amazon');
+  for (const re of [/^[^a-z0-9à-ÿ]+|[^a-z0-9à-ÿ).!]+$/gi, BANK_TAIL]) t = t.replace(re, '').trim();
+  return /[a-zà-ÿ]{2}/i.test(t) ? t : '';
+}
+const isCashOut = (s) => /\bpreliev|\bprelevament|cash withdrawal/i.test(s) && !/commission/i.test(s);
+function bankTitle(texts, income) {
+  const all = texts.join(' ');
+  if (!income && isCashOut(all)) return 'Prelievo';
+  const cut = (s) => bankCore(s.replace(BANK_CUT, ''));
+  const other = income ? /\b(?:ordinante|mittente|mitt\b|ord\b(?=[.:])|dispost[oa] da|da parte di)[.:]*\s*(?:mitt\b[.:]*\s*)?(.+)/i : /\b(?:beneficiario|a favore di|destinatario|benef\b|ben\b(?=[.:]))[.:]*\s*(.+)/i;
+  let out = '', prev = false;
+  /* prima il testo più corto e chiaro, se dice qualcosa oltre al tipo di operazione; «Bonifico» + «da Anna» diventa «Anna» */
+  for (const s of texts) {
+    if (!/\bpresso\b/i.test(s) && !other.test(s) && (out = bankCore((prev ? s.replace(/^(?:da|di|a|per)\s+/i, '') : s).replace(/\s+(?:causale|mandato)\b.*$/i, '')))) break;
+    prev = true;
+  }
+  const where = /\bpresso:?\s+(.+)/i.exec(all);
+  if (!out && where) out = cut(where[1]);
+  if (!out) {
+    const who = other.exec(all), why = /\bcausale\b\s*:?\s*(.+)/i.exec(all);
+    const a = who ? cut(who[1]) : '', z = why ? bankCore(why[1]) : '';
+    out = a && z ? `${prettyName(a)}, ${z === z.toUpperCase() ? z.toLowerCase() : z.charAt(0).toLowerCase() + z.slice(1)}` : a || z;
+  }
+  if (!out) out = texts.map((s) => s.replace(/\s+/g, ' ').trim()).find(Boolean) || '';
+  const t = prettyName(out);
+  return t.length > 60 ? t.slice(0, 59).trim() + '…' : t;
+}
+/* Chiave per riconoscere lo stesso negozio in movimenti diversi: senza numeri, mesi e punteggiatura */
+const MONTH_WORD = /\b(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre|gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)\b/g;
+const bankKeyOf = (title) => norm(title).replace(MONTH_WORD, ' ').replace(/[^a-z&]+/g, ' ').trim() || norm(title);
+
+/* ---------- Categoria proposta ---------- */
+/* Un tipo di spesa per riga: le parole che lo fanno riconoscere, le categorie dove metterlo (dalla più adatta) e, se manca, quella da creare.
+   Vale la prima riga che riconosce il testo, quindi l'ordine conta: «Amazon Prime» viene prima di «Amazon». I testi sono senza maiuscole né accenti. */
+const BANK_KINDS = {
+  expense: [
+    [/netflix|spotify|disney|dazn|now ?tv|prime video|amazon prime|youtube|icloud|apple com bill|apple\.com|google one|paramount|crunchyroll|timvision|\bsky\b|audible|kindle unlimited|openai|chatgpt|anthropic|\bclaude\b|midjourney|\bcanva\b|\badobe\b|dropbox|microsoft ?365|office ?365|nordvpn|surfshark|patreon|twitch|duolingo|\bstrava\b|linkedin|playstation plus|game ?pass|canone (?:rai|tv)|abbonament/, [/abbonam|stream/]],
+    [/palestr|fitness|virgin active|\bmcfit\b|fit ?active|\bgetfit\b|wellhub|gympass/, [/palestr|\bsport|fitness/, /abbonam/]],
+    [/veterinar|arcaplanet|isola dei tesori|maxi ?zoo|\bpet ?(?:shop|store)\b|toelettat/, [/animal|\bcan[ei]\b|gatt/]],
+    [/distributori automatici|ristor|trattor|osteri|pizz(?:a|e|eri\w*)\b|\bbar\b|caff|gelat|pasticcer|mc ?donald|burger|hamburg|\bkfc\b|\bpoke\b|pokeria|sushi|\bwok\b|kebab|piadin|paninotec|\bpanin[oi]\b|rosticcer|tavola calda|birreri|\bpub\b|braceri|\bgrill\b|bistro|brasserie|starbucks|old wild west|roadhouse|focacc|friggitor|cocktail|deliveroo|glovo|just ?eat|uber ?eats|autogrill|chef express|\bmensa\b|buoni pasto|\bfood\b/, [/ristor|pranz|\bcen[ae]\b|fuori/, /cibo|mangiar|pasti/, /spesa|aliment/]],
+    [/esselunga|\bcoop\b(?! ?voce)|conad|\blidl\b|carrefour|eurospin|\baldi\b|\bpenny\b|\bpam\b|despar|interspar|eurospar|\bmd\b|\biper|\bcrai\b|\bsigma\b|\bsisa\b|\bfamila\b|\bbennet\b|\bunes\b|il gigante|\btodis\b|in ?'?s mercato|\bdpiu\b|\btigros\b|naturasi|gulliver|\bbasko\b|\bekom\b|\bdeco\b|cortilia|everli|too good to go|supermerc|mini ?market|\bmarket\b|aliment|ortofrutt|fruttivend|\bfrutta\b|macell|salumer|pescheri|panific|panetter|\bforno\b|caseific|gastronom|enotec|\bcibo\b/, [/spesa|supermerc|aliment/, /cibo|mangiar|pasti/]],
+    [/telepass|autostrad|unipolmove|pedagg|\beni\b(?! ?(?:gas|plenitude))|enilive|enistation|\bagip\b|\bip\b|\bapi\b|\bq8\b|tamoil|\besso\b|\bshell\b|totalerg|repsol|benzin|carburant|stazione (?:di )?serv|rifornim|parchegg|parking|parcometr|easypark|mycicero|\bapcoa\b|autorimess|\bgarage\b|autolavagg|car wash|gommist|\bofficina\b|autoricambi|carrozzer|norauto|bollo auto|ricarica auto|ionity/, [/\bauto\b|benzin|carburant|macchina|\bmoto\b/, /trasport|mezzi/]],
+    [/trenitalia|\bitalo\b|italotreno|trenord|\batm\b|\batac\b|\bamt\b|\bgtt\b|\btper\b|\banm\b|cotral|\bactv\b|busitalia|autoline[ae]|flixbus|itabus|marino ?bus|baltour|\buber\b|\bbolt\b|free ?now|\bi?taxi\b|mooney ?go|sharenow|share now|ridemovi|monopattin|\btreno\b|\btram\b|\bbus\b|trasport|traghett|tirrenia|grimaldi/, [/trasport|mezzi|tren[oi]|\bbus\b/, /\bauto\b/]],
+    [/booking|airbnb|\bvrbo\b|expedia|trivago|\bagoda\b|edreams|volagratis|lastminute|skyscanner|hostel|\bhotel\b|\balbergo\b|\bb ?& ?b\b|agriturism|affittacamere|camping|ryanair|easy ?jet|\bwizz\b|vueling|volotea|ita airways|lufthansa|\bviagg|vacanz|crocier|getyourguide|civitatis/, [/viagg|vacanz/, /svago|divert|tempo libero/]],
+    [/parrucchier|barbier|\bbarber\b|barber ?shop|\bhair|estetist|centro estetic|\bnails?\b|solarium|tatuagg|tattoo/, [/\bcura\b|bellezz|persona|benessere/]],
+    [/acqua ?(?:e|&) ?sapone|tigota|profumer|sephora|douglas|\bkiko\b/, [/\bcura\b|bellezz|persona|benessere/, /acquist|shopping/]],
+    [/farmac|\bmedic[oa]\b|\bmedicin|poliambul|ambulator|dentist|odontoiatr|ospedal|\bsanitar|\bsalute\b|\bottic[ao]\b|\ba?usl\b|\basl\b|\basst\b|clinic|laboratorio analisi|analisi (?:cliniche|mediche)|diagnostic|radiolog|fisioterap|psicolog|psicoterap|humanitas|synlab|santagostino|salmoiraghi/, [/salute|farmac|medic|benessere/], 'Salute'],
+    [/\btim\b|vodafone|\bwind\b|wind ?tre|iliad|fastweb|\bho\.? mobile|very mobile|\bkena\b|poste ?mobile|coop ?voce|tiscali|\beolo\b|linkem|telefon/, [/telefon|cellular|internet/, /bollett|utenz/, /abbonam/, /casa/]],
+    [/affitt|locazion|\bmutuo\b|condomin/, [/affitt|mutuo/, /casa/, /bollett|utenz/], 'Casa'],
+    [/\benel\b|plenitude|\ba2a\b|\bhera\b|\biren\b|edison|\bacea\b|sorgenia|\bengie\b|illumia|octopus energy|pulsee|wekiwi|\bestra\b|italgas|acquedott|servizio elettrico|energia|\bgas\b|\bluce\b|\bacqua\b|bollett|utenz|\btari\b|rifiuti/, [/bollett|utenz/, /casa|affitt/], 'Casa'],
+    [/padel|piscina|calcett|\btennis\b|skipass|ski pass/, [/\bsport|palestr/, /svago|divert|tempo libero/]],
+    [/cinema|the space|teatro|\bmuse[oi]\b|ticketone|vivaticket|ticketmaster|eventbrite|\bsteam\b|playstation|nintendo|\bxbox\b|epic games|roblox|pokemon|concert|festival|discotec|bowling|biliard|escape room|sala giochi|gardaland|mirabiland|acquapark|\bzoo\b|acquario|\bterme\b|\bsnai\b|lottomatica|goldbet|eurobet|gratta e vinci|spettacol|tempo libero|\bhobby\b/, [/svago|divert|tempo libero|hobby/]],
+    [/\bzara\b|h ?& ?m\b|\bovs\b|primark|bershka|stradivarius|pull ?& ?bear|uniqlo|benetton|calzedonia|intimissimi|tezenis|yamamay|\bkiabi\b|piazza italia|terranova|alcott|zalando|\bshein\b|foot ?locker|\bnike\b|adidas|\bgeox\b|calzatur|abbigliam/, [/vestit|abbigl|\bmoda\b/, /acquist|shopping/]],
+    [/mediaworld|unieuro|euronics|\btrony\b|\bexpert\b|\bcomet\b|apple store/, [/tecnolog|elettron/, /acquist|shopping/]],
+    [/feltrinelli|mondadori|\bibs\b|libracci|giunti|libreri|cartoler/, [/\blibri\b|cultura|scuola|studio/, /acquist|shopping/]],
+    [/amazon|amzn|\bebay\b|aliexpress|\btemu\b|vinted|wallapop|\betsy\b|decathlon|cisalfa|\bikea\b|leroy|\bbrico|\bobi\b|ferrament|arredament|mondo ?convenienza|maisons? du monde|risparmio casa|flying tiger|\baction\b|kasanova|gioieller|giocattol|\blego\b|fiorist|fioraio|centro commerciale|\boutlet\b|\bshopping\b/, [/acquist|shopping/]],
+    [/universit|politecnico|\bscuola\b|autoscuola|\basilo\b|udemy|coursera/, [/scuola|universit|istruz|formaz|studi/]],
+    [/\bf24\b|agenzia (?:delle )?entrate|\bpagopa\b|\bmult[ae]\b|sanzion|\btass[ae]\b|\btributi\b|motorizzazione/, [/\btass|impost|\bmult|burocraz/]],
+    [/assicuraz|unipol|allianz|\baxa\b|polizza|genertel|quixa/, [/assicur/, /\bauto\b/]],
+    [/unicef|emergency|\bairc\b|telethon|croce rossa|medici senza|save the children|donazion|beneficenz|caritas/, [/donaz|benefic|regal/]],
+    [/tabacch|sigarett|\biqos\b/, [/tabacc|fumo|sigar/]],
+    [/commission|\bcanone\b|imposta|\bbollo\b|competenze|spese (?:bancarie|di tenuta|tenuta)|quota (?:annuale|carta)/, [/banca|commission/], 'Altro']
+  ],
+  income: [
+    [/stipend|emolument|pension|salary|retribuz|\bcedolino\b/, [/stipend|\bpaga\b|salario|pension/, /\blavoro\b/], 'Stipendio'],
+    [/rimbors|storno|refund|cashback|riaccredit/, [/rimbors/]],
+    [/affitt|locazion/, [/affitt/]],
+    [/regal|complean/, [/regal/]],
+    [/vinted|subito\.it|wallapop|\bebay\b/, [/vendit|usato/]],
+    [/interessi|dividend|cedol/, [/interess|invest|risparm/]]
+  ]
+};
+/* Il numero della riga qui sopra, o -1. Guardo un testo alla volta: prima la categoria scritta dalla banca, poi il nome, poi tutto il resto */
+function kindOf(type, texts) {
+  for (const raw of texts) {
+    const s = norm(raw), i = s ? BANK_KINDS[type].findIndex(([re]) => re.test(s)) : -1;
+    if (i >= 0) return i;
+  }
+  return -1;
+}
+function guessCat(cats, type, kind, texts) {
+  const named = cats.filter((c) => norm(c).length > 3 && norm(c) !== 'altro'), all = texts.map(norm);
+  const same = named.find((c) => all.includes(norm(c)));
+  if (same) return same;
+  if (kind >= 0) for (const want of BANK_KINDS[type][kind][1]) { const c = cats.find((x) => want.test(norm(x))); if (c) return c; }
+  return named.find((c) => all.some((s) => ` ${s} `.includes(` ${norm(c)} `))) || '';
+}
+const otherCat = (cats) => cats.find((c) => norm(c) === 'altro') || cats[cats.length - 1] || 'Altro';
+
+/* ---------- Pagamenti scritti dalle notifiche ---------- */
+/* Un'app web installata non può ricevere dati dall'esterno: Comandi Rapidi scrive ogni notifica in un file di testo e qui lo si legge.
+   Una riga per notifica: «data | app | titolo | sottotitolo | testo», anche senza il nome dell'app. Il testo può andare a capo.
+   Con Apple Pay: «data | carta | esercente | importo». Al posto della barra vanno bene anche ; / e -, se la data ha l'ora.
+   In fondo si possono aggiungere la categoria e il portafoglio: «… | #Cibo | @Revolut».
+   Se il file non è fatto così, restituisce null e si prova come CSV. */
+const LOG_DAY = '(?:\\d{4}-\\d\\d-\\d\\d|\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}|\\d{1,2}\\s[a-zà-ù]{3,9}\\.?\\s\\d{4}|[a-z]{3,9}\\.?\\s\\d{1,2},?\\s\\d{4})';
+const LOG_TIME = '[T\\s,]*(?:alle\\s|at\\s)?(?:ore\\s)?(\\d{1,2})[:.](\\d{2})(?:[:.]\\d{2})?(?:\\s?([ap])\\.?m\\b\\.?)?(?:Z|[+-]\\d\\d:?\\d\\d)?';
+const LOG_HEAD = new RegExp(`^(?:[a-zà-ù]{3,9}[.,]?\\s+)?${LOG_DAY}(?:${LOG_TIME})?\\s*([|;/-])?\\s*`, 'i');
+const LOG_JOINED = new RegExp(`([^\\s\\d])(${LOG_DAY}${LOG_TIME}\\s*[|;/-])`, 'gi');
+const LOG_EURO = /€|\beuro?\b/i;
+function readNotifLog(text) {
+  const list = [];
+  let sep = '', none = 0;
+  /* senza «nuova riga» le notifiche restano attaccate: le separo dove ricomincia una data con l'ora */
+  for (const line of text.replace(/\r\n?/g, '\n').replace(LOG_JOINED, '$1\n$2').split('\n')) {
+    const s = line.trim();
+    if (!s) continue;
+    const m = LOG_HEAD.exec(s), date = m ? bankDate(m[0]) : '';
+    if (date && !list.length) sep = m[4] === '|' || (m[1] && LOG_EURO.test(s)) ? m[4] || '' : '';
+    if (date && (sep ? m[4] === sep : !/[;\t]/.test(s) && LOG_EURO.test(s))) {
+      const hour = m[3] ? (Number(m[1]) % 12) + (/p/i.test(m[3]) ? 12 : 0) : Number(m[1]);
+      list.push({ date, min: m[1] ? dayNum(date) * 1440 + hour * 60 + Number(m[2]) : null, text: s.slice(m[0].length) });
+    } else if (list.length) list[list.length - 1].text += ' ' + s;
+    else return null;
+  }
+  if (!list.length) return null;
+  const items = [];
+  for (const e of list) {
+    const parts = e.text.split(/[/-]/.test(sep) ? ` ${sep} ` : sep || '|').map((x) => x.replace(/\s+/g, ' ').trim());
+    const mark = (re) => { const i = parts.findIndex((x) => re.test(x)); return i < 0 ? '' : parts.splice(i, 1)[0].slice(1).trim(); };
+    const tag = mark(/^#\s*[a-zà-ù]/i), own = mark(/^@\s*[a-z0-9à-ù]/i);
+    const app = parts.length > 3 && !LOG_EURO.test(parts[0]) ? parts.shift() : '', fields = parts;
+    const r = readNotif(fields);
+    if (!r) { none++; continue; }
+    /* due avvisi per lo stesso pagamento (per esempio Wallet e l'app della banca) arrivano a pochi minuti l'uno dall'altro */
+    const twin = e.min !== null && items.find((x) => x.min !== null && x.v === r.v && Math.abs(x.min - e.min) <= 10);
+    items.push({ date: e.date, min: e.min, v: r.v, title: r.title, why: r.why || (twin ? 'Stesso importo a pochi minuti di distanza' : ''), texts: [notifText(fields)], stamp: `${e.min === null ? e.date : e.min}`, tag, acc: notifAcc(own, app, fields), hint: '', flag: '' });
+  }
+  return { items, none };
+}
+/* Il conto o la carta: il nome scritto con @, la carta se l'avviso è di Wallet, altrimenti la banca (l'app, il mittente di un SMS)
+   con le ultime cifre della carta, quando ci sono. Vuoto se non si capisce */
+const CARD_END = /\b(?:carta|card|conto|account|c\/c)\b[^|€\d]{0,30}?(\d{4})\b(?![.,]?\d)/i;
+function notifAcc(own, app, fields) {
+  if (own) return '@' + own;
+  const first = fields[0] || '';
+  if (/^(?:apple )?(?:wallet|pay)$/i.test(app)) return fields[1] ? first : '';
+  if (!app && fields[1] && NOTIF_ONLY.test(fields[2] || '') && (NOTIF_CARD.test(first) || bankIn(first))) return first;
+  const name = !app || /^(?:messag|sms|e-?mail|mail|gmail|outlook|whatsapp|telegram)/i.test(app) ? bankIn(first) : bankIn(app) || app;
+  const num = CARD_END.exec(fields.join(' | '));
+  return name ? name + (num ? ` *${num[1]}` : '') : num ? `Carta *${num[1]}` : '';
+}
+/* Il testo che resta nel movimento: senza eventuali codici usa e getta */
+const notifText = (fields) => fields.filter(Boolean).join(' | ').replace(/\b(codice|otp|pin|password)(\D{0,15})\d{4,8}\b/gi, '$1$2•••');
+
+const NOTIF_AMOUNT = /(?:€|\beuro?\b)\s*([+\-−]?\d[\d.,]*)|([+\-−]?\d[\d.,]*)\s*(?:€|euro?\b)/gi;
+const NOTIF_ONLY = /^[+\-−]?\s?(?:€|eur)?\s*[+\-−]?\d[\d.,]*\s*(?:€|euro?)?$/i; /* un campo con dentro solo l'importo */
+const NOTIF_SKIP = /saldo|\bdisp|residu|plafond|limite|massimal|cashback|commission|\bpunti\b|risparm|budget|in totale|questo mese|(?:spes[oa]|spent|total) (?:oggi|today)|balance|available|remaining|\blimit\b|\bfees?\b|\bpoints\b|\bsaved\b|in total\b|this (?:week|month)|spare change|round.?up|arrotondament/;
+/* «50 € disponibili» non è un pagamento; in «12,50 €. Saldo: 87,50 €» e «12,50 € Saldo 87,50 €» la parola riguarda invece l'importo che segue */
+const NOTIF_AFTER = /^[\s(,]*(?:di |e |sono )?(?:saldo|disp|residu|cashback|commission|sconto|punti|balance|available|remaining|left\b|fee\b|points)(?!\w*\W*(?:(?:e|is|now|di|del|conto|attuale|contabile|disponibile|available|balance|finale|residuo)\W+){0,3}(?:€|eur|[-+]?\d))/;
+const NOTIF_BACK = /rimbors|storno|stornat|riaccredit|refund|revers/;
+const NOTIF_IN = /accredit|ricevut|in entrata|stipend|pension|versament|ti ha (?:inviat|mandat|pagat)|received|(?:sent|paid) you\b|\bsalary\b|\bdeposit|added to your|topped up|top.?up/;
+const NOTIF_OUT = /addebit|hai (?:pagat|spes|inviat|prelevat|effettuat)|preliev|prelevament|in uscita|\byou(?:'ve|’ve| have)? (?:paid|spent|sent|withdr)|withdrawal|\bcharged\b|debited/;
+const NOTIF_PAY = /pagament|pagat|acquist|\bspes[oa]\b|transazion|operazion|bonific|inviat|ricaric|\bpos\b|payment|purchase|paid|spent|\bsent\b|transfer|\bbought\b/;
+/* Legge una notifica: importo con segno, titolo e, se qualcosa non torna, il motivo per cui va controllata. null se non c'è un importo */
+function readNotif(fields) {
+  const all = fields.filter(Boolean).join(' | '), s = norm(all);
+  let v = NaN, sign = '', m, from = 0;
+  NOTIF_AMOUNT.lastIndex = 0;
+  while ((m = NOTIF_AMOUNT.exec(all))) {
+    const before = norm(all.slice(from, m.index)).split(/[.;!|]\s/).pop().slice(-45), after = norm(all.slice(NOTIF_AMOUNT.lastIndex, NOTIF_AMOUNT.lastIndex + 24));
+    from = NOTIF_AMOUNT.lastIndex;
+    const raw = (m[1] || m[2]).replace(/[.,]+$/, ''), n = bankNumber(raw);
+    if (!Number.isFinite(n) || Math.abs(n) < 0.005 || NOTIF_SKIP.test(before) || NOTIF_AFTER.test(after)) continue;
+    v = Math.abs(n);
+    sign = /^[-−]/.test(raw) ? '-' : /^\+/.test(raw) ? '+' : '';
+    break;
+  }
+  const only = fields.findIndex((f) => f && NOTIF_ONLY.test(f)), short = notifShort(fields);
+  if (!Number.isFinite(v)) {
+    const n = only >= 0 && /[.,]\d{2}\D*$/.test(fields[only]) ? bankNumber(fields[only]) : NaN;
+    if (!Number.isFinite(n) || Math.abs(n) < 0.005) return null;
+    v = Math.abs(n);
+    sign = n < 0 ? '-' : '';
+  }
+  const income = sign ? sign === '+' : NOTIF_BACK.test(s) || (NOTIF_IN.test(s) && !NOTIF_OUT.test(s));
+  const why = /negat[oa]|rifiutat|respint|declin|fallit|\bfailed\b|rejected|insufficient|bloccat|blocked|annullat|cancell?ed|non (?:e )?(?:stat[oa] )?(?:autorizzat|riuscit|andat|completat|eseguit|possibile)|(?:couldn.t|unable to|not) (?:be )?(?:complete|process|approved|authori)/.test(s) ? 'Sembra un pagamento rifiutato'
+    : /\bautorizza(?:re)?\b|\bapprova(?:re)?\b|\bconferma(?:re)?\b|da (?:confermare|autorizzare)|richiesta di (?:pagamento|autorizzazione|denaro)|\bconfirm\b|\bapprove\b|\bauthori[sz]e\b|\brequest(?:ed|s)?\b/.test(s) ? 'Sembra una richiesta di conferma'
+      : /\bverra\b|\bverranno\b|\bsara\b|in scadenza|\bscade\b|prossim[oa] (?:addebito|rata|pagamento)|in arrivo|\bwill be\b|upcoming|scheduled|\bdue (?:on|in|tomorrow)\b/.test(s) ? 'Sembra un avviso, non un pagamento già fatto'
+        : only < 0 && !NOTIF_OUT.test(s) && /offert|scopri|promo|\bvinci|\bsconto|prestit|finanziament|approfitt|concorso|\bearn\b|\binvit|discount|\boffer\b|\bwin\b/.test(s) ? 'Sembra un messaggio pubblicitario'
+          : only < 0 && !short && ![NOTIF_BACK, NOTIF_IN, NOTIF_OUT, NOTIF_PAY].some((re) => re.test(s)) ? 'Non so se è un pagamento' : '';
+  const who = isCashOut(all) && !income ? 'Prelievo' : prettyName(bankCore(notifWho(fields, only, income)));
+  return { v: round2(income ? v : -v), title: who || (income ? 'Accredito' : 'Pagamento'), why };
+}
+/* Il nome del negozio (o di chi ti ha mandato i soldi) */
+const NOTIF_CARD = /\b(?:carta|card|visa|mastercard|maestro|amex|american express|debit|credit|bancomat|prepagata|conto|wallet|apple pay)\b|\*{2,}|•{2,}/i;
+const NOTIF_GENERIC = /pagament|notific|avvis|moviment|operazion|transazion|acquist|addebit|accredit|bonific|preliev|\bhai\b|cart[ae]\b|card|banc[ao]|bank|conto|alert|spes[ae]\b|ricevut|inviat|nuov|euro|€|sanpaolo|unicredit|fineco|poste|revolut|n26|hype|bbva|\bing\b|bper|mediolanum|widiba|illimity|credem|agricole|paschi|paypal|satispay|nexi|sella|payment|transact|purchase|transfer|\bspent\b|\bpaid\b|receiv|\bsent\b|withdr|balance|account|success|refund|top.?up/i;
+const NOTIF_STOP = "(?:\\s+(?:con|in data|il \\d|del \\d|alle|ore|tramite|dal tuo|dalla tua|dal conto|dalla carta|sul|sulla|saldo|disp\\w*|causale|carta|non|negat\\w*|rifiutat\\w*|respint\\w*|annullat\\w*|autorizzat\\w*|e' stat\\w*|di (?:€|eur|\\d)|per (?:un|€|\\d)|da (?:€|\\d)|with (?:your|card)|using|from your|on \\d|for (?:€|\\d)|was|has been|is now|ending)(?![a-zà-ù])|\\s+è\\s|\\s*[|;!]|[.,](?:\\s|$)|\\s[-–]\\s|\\s*(?:€|$))";
+const notifRe = (lead, flags) => new RegExp(`${lead}([^|]{2,60}?)${NOTIF_STOP}`, flags);
+const NOTIF_WHO = {
+  expense: [
+    notifRe('\\b(?:presso|c/o|esercente:?|a favore di|beneficiario:?)\\s+', 'i'),
+    notifRe('(?:€|\\beuro?)\\s+(?:a|ad|su|da|in|verso|per|at|to)\\s+(?!un\\b|mezzo\\b)', 'i'),
+    notifRe('(?:^|\\s)(?:a|ad|su|verso|da|at|to)\\s+(?=[A-Z0-9])', '')
+  ],
+  income: [
+    /(?:^|\|\s*)([^|]{2,40}?)\s+(?:ti ha (?:inviato|mandato|pagato)|(?:has )?(?:sent|paid) you)\b/i,
+    notifRe('\\b(?:da parte di|ricevut\\w+ da|mittente:?|ordinante:?|disposto da)\\s+', 'i'),
+    notifRe('(?:€|\\beuro?)\\s+(?:da|from)\\s+', 'i'),
+    notifRe('(?:^|\\s)(?:da|from)\\s+(?=[A-Z0-9])', '')
+  ]
+};
+/* «Lidl 12,50 €»: in un campo solo il nome e l'importo */
+function notifShort(fields) {
+  const f = fields.map((x) => (LOG_EURO.test(x) ? x.replace(NOTIF_AMOUNT, ' ').trim() : '')).find((x) => x && x.length < 45 && !/[:|]/.test(x) && !NOTIF_GENERIC.test(x) && bankCore(x));
+  return f || '';
+}
+function notifWho(fields, only, income) {
+  if (only >= 0) {
+    /* importo in un campo a parte, come fa Wallet: il negozio è nel campo accanto, non in quello con il nome della carta */
+    const near = [fields[only - 1], fields[only + 1], fields[0]].filter((f, i) => f && (i < 2 || only !== 0));
+    return near.find((f) => !NOTIF_CARD.test(f)) || near[0] || '';
+  }
+  const all = fields.filter(Boolean).join(' | ');
+  for (const re of NOTIF_WHO[income ? 'income' : 'expense']) { const m = re.exec(all); if (m && bankCore(m[1])) return m[1]; }
+  /* alcune app mettono il nome del negozio nel titolo */
+  return fields.slice(0, 2).find((f) => f && f.length < 45 && !NOTIF_GENERIC.test(f)) || notifShort(fields);
+}
+
+/* ---------- Anteprima: categorie proposte, doppioni, salvataggio ---------- */
+/* Il movimento importato ha due campi in più, facoltativi (le versioni precedenti dell'app li ignorano e li conservano):
+   src 'b' (file della banca), 'n' (notifica) o 'bn' (visto in tutti e due) e bank, il testo originale.
+   state.seen tiene le impronte delle righe già viste: reimportando lo stesso file non torna niente, nemmeno ciò che hai cancellato. */
+let imp = null; /* importazione in corso; si salva solo con il pulsante in fondo all'anteprima */
+const MOVE = '→'; /* al posto della categoria: «→id» = soldi spostati in un altro portafoglio, «→» = non conta nel bilancio */
+/* Soldi passati da un tuo portafoglio all'altro (un prelievo): due movimenti che si indicano a vicenda con twin.
+   Se ne cancelli uno, o gli dai una parte nel bilancio, l'altro torna un movimento normale. */
+function twinOf(t) {
+  const x = t.twin && shareOf(t) === 0 ? state.tx.find((y) => y.id === t.twin) : null;
+  return x && x.twin === t.id && shareOf(x) === 0 && x.type !== t.type && Math.abs(x.amount - t.amount) < 0.005 ? x : null;
+}
+const movedNote = (v) => (v ? `<p class="foot">Più ${esc(fmt(v))} spostati tra i tuoi portafogli.</p>` : '');
+const isCash = (w) => !!w && (w.id === 'contanti' || /contant|cash|spiccioli/.test(norm(w.name)));
+const plural = (n, one, many) => `${num0.format(n)} ${n === 1 ? one : many}`;
+const listText = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} e ${a[a.length - 1]}` : a[0] || '');
+function hash36(s) { /* impronta breve di un testo (cyrb53) */
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+const bankPrefs = () => { try { return JSON.parse(lsGet(BANK_KEY)) || {}; } catch (e) { return {}; } };
+
+/* File scelto: dal pulsante di Impostazioni, della Panoramica o del primo avvio */
+async function importFile(file) {
+  const fail = (m) => (ui.sheet && (ui.sheet.kind === 'bank' || ui.sheet.kind === 'auto') ? formError(m) : toast(m, true));
+  formError('');
+  toast('Leggo il file…');
+  let r = null, err = '';
+  try { r = await readBankFile(file); }
+  catch (e) { err = e && e.friendly ? e.message : 'Non riesco a leggere questo file. Prova a scaricarlo di nuovo, in Excel o in CSV.'; }
+  $('#toast').hidden = true;
+  if (err) return fail(err);
+  if (r.backup) return prepareImport(r.backup);
+  if (r.notif) {
+    if (!r.notif.items.length) return fail('In questo file ci sono notifiche, ma nessuna dice un importo in euro: la tua banca probabilmente non lo scrive.');
+    return openImport({ src: 'n', sig: 'notifiche', items: r.notif.items, info: { none: r.notif.none } });
+  }
+  /* un Excel può avere più fogli: vale quello con più movimenti riconosciuti */
+  let best = null;
+  for (const rows of r.tables) {
+    const cols = findTable(rows);
+    const score = cols ? tableItems(rows, cols).items.length * (cols.sure ? 1000 : 1) : 0;
+    if (!best || score > best.score || (score === best.score && rows.length > best.rows.length)) best = { rows, cols, score };
+  }
+  if (!best || !best.rows.some((x) => x.some(isDay))) return fail('In questo file non trovo movimenti.');
+  const { sig, bank, acc } = tableSig(best.rows, best.cols, file.name), pref = bankPrefs()[sig];
+  imp = { src: 'b', sig, bank, acc, table: best.rows, cols: best.cols };
+  if (pref && pref.c) { imp.cols = pref.c; imp.manual = true; }
+  if (imp.cols && (imp.cols.sure || imp.manual)) {
+    if (readTable()) return openImport(imp);
+    const i = imp.info;
+    if (i.pending + i.refused + i.foreign) return fail(i.pending ? 'In questo file ci sono solo operazioni non ancora contabilizzate: riprova tra qualche giorno.' : 'In questo file non ci sono movimenti in euro da importare.');
+  }
+  return openSheet('cols');
+}
+/* sig riconosce lo stesso tipo di file la volta dopo: nomi delle colonne e conto, ridotti a un'impronta.
+   bank e acc dicono di quale banca e di quale conto è, se c'è scritto */
+function tableSig(rows, cols, file) {
+  const from = cols ? cols.from : 1, heads = rows[Math.max(0, from - 1)].map(headNorm);
+  const intro = rows.slice(0, Math.max(0, from - 1)).map((r) => r.join(' ')).join(' ');
+  const acc = /\b[A-Z]{2}\d{2}[A-Z]\d{10}[A-Z0-9]{12}\b/.exec(intro) || /\b(?:conto|carta)\D{0,20}(\d[\d /]{5,})/i.exec(intro);
+  const byHeads = BANK_HEADS.find(([re]) => re.test(heads.join(' ')));
+  return {
+    sig: hash36(heads.join('|') + '#' + (acc ? acc[0].replace(/\W/g, '') : '')),
+    bank: bankIn(`${file || ''} ${intro}`) || (byHeads ? byHeads[1] : ''), acc: acc ? acc[0] : ''
+  };
+}
+function readTable() {
+  const t = tableItems(imp.table, imp.cols), n = (f) => t.items.filter((x) => x.flag === f).length;
+  imp.info = { bal: t.bal, canFlip: t.canFlip, skipped: t.skipped, pending: n('pending'), refused: n('refused'), foreign: n('cur') };
+  imp.flip = t.flip;
+  /* il conto di ogni riga: dalla sua colonna, se c'è, altrimenti quello scritto sopra la tabella */
+  const { heads, acc, off } = imp.cols, ofCard = acc >= 0 && /^(?:n\w* )?(?:di )?(?:carta|card)\b(?! o\b)/.test(headNorm(heads[acc - (off || 0)])) ? 'Carta ' : '';
+  imp.items = t.items.filter((x) => !x.flag).map((x) => ({ ...x, acc: accLabel(x.acc ? ofCard + x.acc : imp.acc, imp.bank) }));
+  return imp.items.length;
+}
+function openImport(data) {
+  const demo = state.demo, base = demo ? freshState() : state;
+  imp = { ...data, demo, base, all: false, old: false, fresh: { expense: [], income: [] } };
+  buildRows();
+  buildAccs();
+  matchRows();
+  openSheet('import');
+}
+
+/* ---------- Conti, carte e portafogli ---------- */
+/* Ogni riga ha un'etichetta (who) che dice da quale conto o carta arriva. In from ogni portafoglio tiene quelli già abbinati, con davanti
+   «b:» se vengono da un file della banca o «n:» se vengono dalle notifiche. Per un conto mai visto nasce un portafoglio nuovo. */
+const accNum = (k) => (/(?:^|\s)(\d{2,4})$/.exec(k) || [])[1] || '';
+const accBank = (k) => accKey(bankIn(k));
+const fromOf = (w) => (Array.isArray(w.from) ? w.from : []);
+/* Il nome senza le parole che dicono solo «conto» o «carta»: «Carta Revolut» e «Revolut» sono la stessa cosa, «Revolut Savings» no */
+const ACC_WORDS = /\b(?:conto|corrente|banca|bank|app|mobile|di)\b/g;
+const CARD_WORDS = /\b(?:carta|card|credito|debito|credit|debit|prepagata|visa|mastercard|maestro|virtuale?|fisica|gold|oro|classic)\b|\b\d{2,4}$/g;
+const accCore = (k) => accKey(k.replace(CARD_WORDS, ' ').replace(ACC_WORDS, ' '));
+const isCard = (k) => k.search(CARD_WORDS) >= 0;
+/* Il portafoglio di un conto già conosciuto, dagli abbinamenti e dal nome: prima quello uguale, poi quello con le stesse ultime cifre,
+   poi quello che ha lo stesso nome, se non è già di un'altra carta */
+function knownWallet(key) {
+  const num = accNum(key), core = accCore(key), near = (k) => accCore(k) === core;
+  const list = imp.base.wallets.filter((w) => !isCash(w)).map((w) => [w, [...fromOf(w).map((x) => x.slice(2)), accKey(w.name)]]);
+  const hit = list.find(([, ids]) => ids.includes(key)) || (num && list.find(([, ids]) => ids.some((k) => accNum(k) === num)))
+    || (core && list.find(([, ids]) => ids.some((k) => near(k) && !(isCard(k) && isCard(key))) && !(num && ids.some((k) => near(k) && accNum(k)))));
+  return hit ? hit[0] : null;
+}
+/* Nei giorni già coperti dal file della banca questi movimenti ci sono? 1 = sì, è lo stesso conto; -1 = no, è un altro; 0 = non si può dire */
+function sameAccount(w, rows, index) {
+  const days = imp.base.tx.filter((t) => t.wallet === w.id && (t.src || '').includes('b')).map((t) => t.date).sort();
+  const inside = days.length ? rows.filter((r) => r.date >= days[0] && r.date <= addDays(days[days.length - 1], -3)) : [];
+  if (inside.length < 3) return 0;
+  const hits = inside.filter((r) => (index.get(r.type + r.cents) || []).some((x) => x.t.wallet === w.id && Math.abs(x.dn - r.dn) <= 4)).length / inside.length;
+  return hits >= 0.5 ? 1 : hits <= 0.1 ? -1 : 0;
+}
+function buildAccs() {
+  const { base, src, rows } = imp, accs = new Map();
+  for (const r of rows) {
+    const key = accKey(r.who);
+    if (!accs.has(key)) accs.set(key, { key, label: r.who.replace(/^@/, ''), own: r.who[0] === '@', rows: [], wallet: '+', how: 'new' });
+    accs.get(key).rows.push(r);
+  }
+  /* prima i conti con più movimenti. Le righe che non dicono da dove arrivano seguono il primo; troppi nomi diversi non sono conti */
+  let list = [...accs.values()].sort((a, b) => !a.key - !b.key || b.rows.length - a.rows.length);
+  if (list.length > 8) list = [{ key: '', label: '', rows: [...rows], wallet: '+', how: 'new' }];
+  else if (list.length > 1 && !list[list.length - 1].key) list[0].rows.push(...list.pop().rows);
+  const pool = base.wallets.filter((w) => !isCash(w)), main = pool[0], index = byAmount(base);
+  for (const a of list) {
+    if (!a.key && src === 'b') a.key = `file ${imp.sig}`;
+    const bank = accBank(a.key), other = (x) => x.startsWith(src + ':') || (bank && accBank(x) && accBank(x) !== bank);
+    let w = a.key ? knownWallet(a.key) || pool.find((x) => sameAccount(x, a.rows, index) > 0) : null;
+    if (w) a.how = 'known';
+    /* il primo conto di tutti va nel portafoglio che usi già, se non è abbinato a un altro. Con @ il nome l'hai deciso tu */
+    else if (main && !a.own && !(a.key && (list.some((x) => x.wallet === main.id) || fromOf(main).some(other) || sameAccount(main, a.rows, index) < 0))) { w = main; a.how = 'first'; }
+    if (w) a.wallet = w.id;
+    for (const r of a.rows) r.acc = a;
+  }
+  imp.accs = list;
+}
+/* Il portafoglio di una riga; quelli ancora da creare si distinguono dal numero */
+const rowWallet = (r) => (r.acc.wallet === '+' ? '+' + imp.accs.indexOf(r.acc) : r.acc.wallet);
+const accName = (a) => (a.wallet === '+' ? a.label || 'Nuovo portafoglio' : (imp.base.wallets.find((w) => w.id === a.wallet) || {}).name);
+/* Un nome non ancora usato: «Conto», «Conto 2»… */
+function freeName(name) {
+  let n = name, i = 2;
+  while (imp.base.wallets.some((w) => norm(w.name) === norm(n))) n = `${name} ${i++}`;
+  return n;
+}
+function byAmount(base) {
+  const m = new Map();
+  for (const t of base.tx) {
+    if (!isPaid(t)) continue;
+    const k = t.type + Math.round(t.amount * 100);
+    if (!m.has(k)) m.set(k, []);
+    m.get(k).push({ t, dn: dayNum(t.date) });
+  }
+  return m;
+}
+
+/* Cosa hai fatto le altre volte. names: con lo stesso negozio, la categoria e il titolo (se l'hai cambiato allo stesso modo due volte di fila).
+   usual: con lo stesso tipo di spesa, la categoria che usi di più. Così un supermercato mai visto finisce dove metti gli altri. */
+function bankMemory(base) {
+  const m = new Map(), kinds = new Map();
+  for (const t of [...base.tx].sort((a, b) => a.date.localeCompare(b.date))) {
+    const parts = t.bank ? t.bank.split(' | ') : [];
+    const n = t.src === 'n' ? readNotif(parts) : null;
+    const title = !t.bank ? noteOf(t) : t.src === 'n' ? (n ? n.title : '') : bankTitle(parts, t.type === 'income');
+    const kind = shareOf(t) === 0 || t.cat === otherCat(base.cats[t.type]) ? -1 : kindOf(t.type, [title, parts.join(' | ')]);
+    if (kind >= 0) { const k = t.type + kind, votes = kinds.get(k) || new Map(); votes.set(t.cat, (votes.get(t.cat) || 0) + 1); kinds.set(k, votes); }
+    if (!t.bank) continue;
+    const key = t.type + bankKeyOf(title);
+    let cat = t.cat;
+    if (shareOf(t) === 0) {
+      const twin = base.tx.find((x) => x.id === t.twin) || base.tx.find((x) => x.type !== t.type && x.date === t.date && x.amount === t.amount && shareOf(x) === 0 && x.wallet !== t.wallet);
+      cat = MOVE + (twin ? twin.wallet : '');
+    }
+    const old = m.get(key), note = noteOf(t);
+    m.set(key, { cat, note, same: !!old && old.note === note && !!note });
+  }
+  return { names: m, usual: new Map([...kinds].map(([k, votes]) => [k, [...votes].sort((a, b) => b[1] - a[1])[0][0]])) };
+}
+/* Le tue categorie, più quelle che hai chiesto di creare dall'anteprima: nascono davvero solo quando confermi */
+const catsFor = (type) => [...imp.base.cats[type], ...imp.fresh[type]];
+/* Parole delle note scritte a mano: «Spesa Esselunga» in Cibo vale anche per «Esselunga Milano» */
+const keyWords = (s) => bankKeyOf(s).split(' ').filter((w) => w.length > 3);
+const alike = (a, b) => { const w = new Set(keyWords(a)); return keyWords(b).some((x) => w.has(x)); };
+function noteWords(base) {
+  const m = new Map();
+  for (const t of base.tx) { const w = t.bank ? [] : keyWords(noteOf(t)); if (w.length < 4) for (const x of w) m.set(t.type + x, t.cat); }
+  return m;
+}
+function buildRows() {
+  const { base, src } = imp, { names, usual } = bankMemory(base), words = noteWords(base), cash = base.wallets.find(isCash);
+  const last = imp.rows; /* se cambi il segno degli importi le righe si rifanno, i conti restano quelli */
+  imp.rows = imp.items.map((it, i) => {
+    const v = imp.flip ? -it.v : it.v, type = v > 0 ? 'income' : 'expense', list = catsFor(type), other = otherCat(base.cats[type]);
+    const bank = it.texts.join(' | ').slice(0, 300);
+    const auto = src === 'n' ? it.title : bankTitle(it.texts, type === 'income');
+    const old = names.get(type + bankKeyOf(auto)), was = old && old.cat;
+    const valid = (c) => !!c && (c[0] === MOVE ? c === MOVE || base.wallets.some((w) => MOVE + w.id === c) : list.includes(c));
+    const texts = [it.hint, auto, bank], kind = kindOf(type, texts), said = it.tag && list.find((c) => norm(c) === norm(it.tag));
+    const cat = [said, was !== other && was, type === 'expense' && cash && isCashOut(bank) ? MOVE + cash.id : '', words.get(type + keyWords(auto)[0]),
+      usual.get(type + kind), guessCat(list, type, kind, texts)].find(valid);
+    /* nessuna idea: la scegli tu nell'anteprima. Non lo chiedo se l'altra volta l'hai già lasciato lì, o se è il suo posto (le commissioni) */
+    const add = kind >= 0 ? BANK_KINDS[type][kind][2] || '' : '', ask = !cat && was !== other && add !== 'Altro';
+    return { ask, add: ask ? add : '', who: it.acc || '', acc: last ? last[i].acc : null, date: it.date, dn: dayNum(it.date), type, amount: Math.abs(v), cents: Math.round(Math.abs(v) * 100), title: old && old.same ? old.note : auto, bank, cat: cat || other, why: it.why || '', stamp: it.stamp || '', on: null };
+  });
+}
+/* Impronta di ogni riga. Due righe identiche nello stesso giorno (due biglietti dell'autobus) si contano: prima, seconda… */
+function stampRows() {
+  const count = new Map();
+  for (const r of imp.rows) {
+    const what = r.bank.toLowerCase().replace(/[^a-z0-9à-ÿ]+/g, '');
+    const id = imp.src === 'n' ? `n|${r.stamp}|${what}` : `${rowWallet(r)}|${r.date}|${r.type}${r.cents}|${what}`;
+    const n = (count.get(id) || 0) + 1;
+    count.set(id, n);
+    r.fp = hash36(`${id}#${n}`);
+  }
+}
+/* Trova ciò che c'è già: righe viste in un'altra importazione, oppure movimenti segnati a mano, creati da una ricorrenza
+   o arrivati dall'altra fonte. Ogni movimento può coprire una riga sola. */
+function matchRows() {
+  const { base, src, rows } = imp;
+  stampRows();
+  const seen = new Set(base.seen || []), used = new Set(), index = byAmount(base);
+  const full = new Set(base.tx.map((t) => t.wallet)), cash = new Set(base.wallets.filter(isCash).map((w) => w.id));
+  const mine = (t) => (t.src || '').includes(src);
+  const take = (r, ok) => { const x = (index.get(r.type + r.cents) || []).find((c) => !used.has(c.t) && ok(c.t, r.dn - c.dn)); if (x) used.add(x.t); return x ? x.t : null; };
+  for (const r of rows) { r.match = null; r.like = ''; r.dup = seen.has(r.fp); if (r.dup) take(r, (t, d) => mine(t) && !d && (src === 'n' || t.wallet === rowWallet(r))); }
+  /* stesso file, stesso giorno e stesso importo ma testo diverso: la banca ha solo riscritto la descrizione */
+  if (src === 'b') for (const r of rows) if (!r.dup && take(r, (t, d) => mine(t) && !d && t.wallet === rowWallet(r))) r.dup = true;
+  /* con lo stesso nome cerco anche negli altri portafogli, contanti esclusi; con un nome diverso solo se questo è ancora vuoto:
+     magari finora segnavi tutto lì */
+  const here = (t, r, named) => !mine(t) && (t.wallet === rowWallet(r) || (!cash.has(t.wallet) && (named || (!t.src && !full.has(rowWallet(r))))));
+  const [min, max] = src === 'b' ? [-4, 7] : [-7, 3]; /* la banca registra un pagamento anche qualche giorno dopo */
+  for (const named of [true, false]) for (let far = 0; far <= 7; far++) for (const r of rows) {
+    if (!r.dup && !r.match && !r.why) r.match = take(r, (t, d) => Math.abs(d) === far && d >= min && d <= max && here(t, r, named) && (!named || alike(r.title, titleOf(t))));
+  }
+  /* una ricorrenza con lo stesso nome ma un altro importo (la bolletta che cambia): meglio chiedere */
+  const rules = base.tx.filter((t) => t.rid && isPaid(t) && !mine(t));
+  for (const r of rows) {
+    if (r.dup || r.match || r.why) continue;
+    const t = rules.find((x) => !used.has(x) && x.type === r.type && here(x, r, true) && Math.abs(dayNum(x.date) - r.dn) <= 5 && alike(r.title, titleOf(x)));
+    if (t) { used.add(t); r.like = `Assomiglia alla ricorrenza «${titleOf(t)}» del ${shortDate(t.date)}, ${fmt(t.amount)}`; }
+  }
+}
+/* E al contrario: il pagamento di una ricorrenza può essere già arrivato dalla banca o da una notifica, magari qualche giorno prima
+   della data prevista. Con un nome simile accetto una settimana di differenza e anche un altro conto, altrimenti tre giorni. */
+function importedFor(r, due) {
+  const dn = dayNum(due), far = (t) => Math.abs(dayNum(t.date) - dn);
+  const near = state.tx.filter((t) => t.src && !t.rid && !t.twin && t.type === r.type && Math.abs(t.amount - r.amount) < 0.005 && far(t) <= 7).sort((a, b) => far(a) - far(b));
+  return near.find((t) => alike(titleOf(t), titleOf(r))) || near.find((t) => t.wallet === r.wallet && far(t) <= 3);
+}
+const rowIsNew = (r) => !r.dup && !r.match && !r.why && !r.like;
+const rowOn = (r) => (r.on === null ? rowIsNew(r) : r.on);
+const rowCat = (r) => (r.cat === MOVE + r.acc.wallet ? MOVE : r.cat); /* non si sposta nulla verso lo stesso portafoglio */
+
+/* Conferma: prima una copia dello stato attuale, poi i movimenti. Se lo spazio non basta, torna tutto com'era. */
+function submitImport(fd) {
+  const { base, src, rows, accs } = imp, one = accs.length === 1 && accs[0];
+  const name = String(fd.get('name') || '').trim(), typed = String(fd.get('bal') || '').trim(), bal = typed ? bankNumber(typed) : null;
+  const add = rows.filter(rowOn);
+  /* i portafogli da creare: solo quelli in cui finisce qualcosa */
+  const born = accs.filter((a) => a.wallet === '+' && (add.some((r) => r.acc === a) || (one && bal !== null))), isNew = one && born.length > 0;
+  if (isNew && !name) return formError('Scrivi il nome del nuovo portafoglio.');
+  if (isNew && base.wallets.some((w) => norm(w.name) === norm(name))) return formError(`Esiste già il portafoglio «${name}»: sceglilo dall’elenco.`);
+  if (typed && !Number.isFinite(bal)) return formError('Scrivi un saldo valido, per esempio 1.250,00, oppure lascialo vuoto.');
+  const before = JSON.stringify(state), wasOk = storageOk;
+  snapshot();
+  /* memoria quasi piena: meglio nessuna copia che una vecchia spacciata per quella di adesso */
+  const copied = lsGet(PREV_KEY) === before;
+  if (!copied) { try { localStorage.removeItem(PREV_KEY); } catch (e) { /* niente da togliere */ } }
+  state = base;
+  state.seen = Array.isArray(state.seen) ? state.seen : [];
+  const first = new Map(); /* il movimento più vecchio di ogni portafoglio, prima di aggiungere questi */
+  for (const t of state.tx) if (isPaid(t) && !(first.get(t.wallet) <= t.date)) first.set(t.wallet, t.date);
+  for (const a of born) { const w = { id: uid(), name: one ? name : freeName(a.label || 'Conto'), start: 0 }; state.wallets.push(w); a.wallet = w.id; }
+  for (const a of accs) {
+    const id = `${src}:${a.key}`;
+    if (!a.key || a.wallet === '+') continue;
+    for (const w of state.wallets) if (fromOf(w).includes(id)) w.from = w.from.filter((x) => x !== id);
+    const w = state.wallets.find((x) => x.id === a.wallet);
+    w.from = [...fromOf(w), id];
+  }
+  stampRows();
+  /* dal più vecchio al più recente: nella lista di Movimenti l'ultimo inserito di un giorno sta in cima */
+  if (rows.length > 1 && rows[0].date > rows[rows.length - 1].date) add.reverse();
+  for (const type of ['expense', 'income']) for (const c of imp.fresh[type]) if (add.some((r) => r.type === type && r.cat === c)) { state.cats[type].push(c); state.emoji[type][c] = guessEmoji(c, fallbackEmoji(type)); }
+  for (const r of add) {
+    const cat = rowCat(r), moved = cat[0] === MOVE, to = cat.slice(1);
+    const rec = (type, w, more) => ({ id: uid(), type, amount: r.amount, cat: moved ? otherCat(state.cats[type]) : cat, note: r.title, paid: true, share: moved ? 0 : r.amount, useFrom: r.date, useTo: '', date: r.date, wallet: w, ...more });
+    const tx = rec(r.type, r.acc.wallet, { src, bank: r.bank });
+    state.tx.push(tx);
+    if (moved && to) {
+      /* l'altra metà dello spostamento: se c'è già (segnata a mano o dal file di quel conto) non la ripeto */
+      const other = r.type === 'income' ? 'expense' : 'income', cash = isCash(state.wallets.find((w) => w.id === to));
+      const twin = state.tx.find((t) => t.type === other && t.wallet === to && isPaid(t) && Math.abs(t.amount - r.amount) < 0.005 && Math.abs(dayNum(t.date) - r.dn) <= 5 && (shareOf(t) === 0 || (!cash && (t.src || '').includes('b'))) && !twinOf(t));
+      const two = twin || rec(other, to);
+      if (!twin) state.tx.push(two);
+      Object.assign(two, { share: 0, twin: tx.id });
+      tx.twin = two.id;
+    }
+  }
+  for (const r of rows) if (r.match && !rowOn(r)) { const t = r.match; if (src === 'b' || !t.bank) t.bank = r.bank; t.src = t.src ? 'bn' : src; }
+  state.seen = [...new Set([...state.seen, ...rows.filter((r) => r.acc.wallet !== '+').map((r) => r.fp)])].slice(-20000);
+  for (const w of state.wallets) {
+    if (!accs.some((a) => a.wallet === w.id)) continue;
+    if (bal !== null) w.start = round2((Number(w.start) || 0) + bal - balance(w));
+    else if (first.has(w.id)) {
+      /* storia più vecchia del primo movimento che avevi: il saldo iniziale valeva da lì, quindi il saldo di oggi non deve cambiare */
+      const net = add.filter((r) => r.acc.wallet === w.id && r.date < first.get(w.id)).reduce((a, r) => a + (r.type === 'income' ? r.amount : -r.amount), 0);
+      w.start = round2((Number(w.start) || 0) - net);
+    }
+  }
+  save();
+  if (!storageOk && wasOk) {
+    state = migrate(JSON.parse(before));
+    save();
+    imp = null;
+    closeSheetNow(true);
+    return toast('Non c’è abbastanza spazio per tutti questi movimenti: non ho aggiunto niente. Scarica dalla banca un periodo più corto.', true);
+  }
+  if (imp.manual) lsSet(BANK_KEY, JSON.stringify({ ...bankPrefs(), [imp.sig]: { c: { ...imp.cols, heads: [] } } }));
+  if (src === 'n') lsSet(AUTO_HINT_KEY, '1');
+  const known = rows.filter((r) => r.match && !rowOn(r)).length;
+  if (add.length) ui.month = monthOf(add.reduce((a, r) => (r.date > a ? r.date : a), add[0].date));
+  ui.wallet = 'all'; ui.filterCat = 'all'; ui.filterType = 'all'; ui.query = '';
+  const made = born.map((a) => `«${state.wallets.find((w) => w.id === a.wallet).name}»`);
+  imp = null;
+  go('movimenti');
+  toast(add.length ? `${plural(add.length, 'movimento aggiunto', 'movimenti aggiunti')}.${made.length ? ` ${made.length > 1 ? 'Nuovi portafogli' : 'Nuovo portafoglio'}: ${listText(made)}.` : ''}${copied ? '' : ' Lo spazio non bastava per la copia di sicurezza: esporta un backup.'}` : known ? 'Niente da aggiungere: i movimenti c’erano già.' : 'Nessun movimento nuovo.');
 }
 
 /* ============ VISTE: pezzi comuni ============ */
@@ -1494,7 +2668,7 @@ function viewPanoramica() {
     </section>
     <div class="group">${rows.map(({ w, b }) => `<button class="row has-lead" data-action="wallet-open" data-id="${esc(w.id)}">
         ${lead(walletEmoji(w.name))}<span class="main"><span class="t">${esc(w.name)}</span></span>
-        <span class="trail${b <= -0.005 ? ' amt exp' : ''}">${esc(fmtBal(b))}</span>${chev()}</button>`).join('')}</div>
+        <span class="trail${b <= -0.005 ? ' amt exp' : ''}">${esc(fmtBal(b))}</span>${chev()}</button>`).join('')}${state.tx.some((t) => t.src) ? `<label class="row act" for="im-file" role="button" tabindex="0">${ic('tray')}Importa movimenti</label>` : ''}</div>
     ${paceSection()}${donutSection()}${upcomingSection()}${goalsSection()}`;
 }
 
@@ -1528,16 +2702,20 @@ function movimentiBody() {
   if (q) return searchResults(q);
   /* Movimenti = soldi veri: uscite pagate da te ed entrate ricevute. Le voci non pagate da te sono un rimando in fondo. */
   const rows = sortTx(state.tx.filter((t) => isPaid(t) && monthOf(t.date) === ui.month && passFilters(t)));
-  let inc = 0, exp = 0;
-  for (const t of rows) { if (t.type === 'income') inc += t.amount; else exp += t.amount; }
+  let inc = 0, exp = 0, moved = 0;
+  /* un prelievo passa dal conto ai contanti: guardando tutti i portafogli non è né un'entrata né un'uscita */
+  for (const t of rows) {
+    if (ui.wallet === 'all' && twinOf(t)) { if (t.type === (ui.filterType === 'income' ? 'income' : 'expense')) moved += t.amount; }
+    else if (t.type === 'income') inc += t.amount; else exp += t.amount;
+  }
   const list = rows.length
     ? dayGroupsHtml(rows)
-    : `<div class="empty">${filtersActive() ? 'Nessun movimento con questi filtri.<br><button class="btn sm" data-action="f-reset-all">Azzera filtri</button>' : `Nessun movimento a ${esc(monthName(ui.month))}.<br><button class="btn sm tinted" data-action="open-tx">Aggiungi un movimento</button>`}</div>`;
+    : `<div class="empty">${filtersActive() ? 'Nessun movimento con questi filtri.<br><button class="btn sm" data-action="f-reset-all">Azzera filtri</button>' : `Nessun movimento a ${esc(monthName(ui.month))}.<br><button class="btn sm tinted" data-action="open-tx">Aggiungi un movimento</button>${state.tx.length ? '' : '<br><button class="btn sm" data-action="bank-open">Importa dalla banca</button>'}`}</div>`;
   return `${monthNavBar()}
     <div class="tiles" aria-label="Soldi entrati e usciti nel mese">
       <div class="tile"><div class="l">Entrate</div><div class="v amt inc">${esc(fmtSigned(inc, 'income'))}</div></div>
       <div class="tile"><div class="l">Uscite</div><div class="v amt exp">${esc(fmtSigned(exp, 'expense'))}</div></div>
-    </div>
+    </div>${movedNote(moved)}
     ${list}
     ${unpaidLink(ui.month)}`;
 }
@@ -1648,11 +2826,11 @@ function selLabel(days) {
 }
 /* Le voci del bilancio dei giorni selezionati (o, se non ne hai scelto nessuno, del mese mostrato).
    Quelle di un giorno solo vanno nel loro giorno; quelle spalmate su un periodo in un gruppo a parte,
-   con la quota che cade nei giorni scelti (o nel mese). Tutte entrano nei totali e nelle categorie. */
+   con la quota che cade nei giorni scelti (o nel mese). Tutte entrano nei totali e nelle categorie. Quelle future stanno a parte (later). */
 function bilancioData(days, m) {
   const set = days.length ? new Set(days) : null;
   const pos = new Map(state.tx.map((t, i) => [t, i]));
-  const byDay = new Map(), spread = [];
+  const byDay = new Map(), spread = [], later = [], today = todayStr();
   const cats = { expense: new Map(), income: new Map() };
   let inc = 0, exp = 0;
   for (const t of state.tx) {
@@ -1663,13 +2841,16 @@ function bilancioData(days, m) {
     if (a === b) {
       if (set ? !set.has(a) : monthOf(a) !== m) continue;
       v = share;
-      if (!byDay.has(a)) byDay.set(a, []);
-      byDay.get(a).push({ t, v });
+      if (isLater(t, today)) later.push({ t, v, n });
+      else {
+        if (!byDay.has(a)) byDay.set(a, []);
+        byDay.get(a).push({ t, v });
+      }
     } else {
       if (set) { for (const d of days) if (d >= a && d <= b) { v += shareInDay(t, d); n++; } }
       else v = shareInMonth(t, m);
       if (!(v > 0.0001)) continue;
-      spread.push({ t, v, n });
+      (isLater(t, today) ? later : spread).push({ t, v, n });
     }
     if (t.type === 'income') inc += v; else exp += v;
     cats[t.type].set(t.cat, (cats[t.type].get(t.cat) || 0) + v);
@@ -1680,7 +2861,8 @@ function bilancioData(days, m) {
     return { day, items, net: net(items) };
   });
   spread.sort((p, q) => q.v - p.v);
-  return { days, groups, spread, spreadNet: net(spread), inc, exp, cats };
+  later.sort((p, q) => useFromOf(p.t).localeCompare(useFromOf(q.t)));
+  return { days, groups, spread, spreadNet: net(spread), later, laterNet: net(later), inc, exp, cats };
 }
 /* Riepilogo sotto il calendario: il mese intero oppure i giorni selezionati, con la ✕ per annullare la selezione */
 function calSumHtml(data) {
@@ -1705,10 +2887,10 @@ function calSumHtml(data) {
     ${note ? `<p class="cal-note">${esc(note)}</p>` : ''}`;
 }
 /* Riga del Bilancio: la tua parte della voce. Sotto: categoria, se non l'hai pagata tu, il periodo (per le spalmate),
-   l'importo intero se è divisa, il giorno del pagamento se è diverso da quello d'uso, il portafoglio */
-function bilRow(x, inSpread, days) {
+   l'importo intero se è divisa, il giorno del pagamento se è diverso da quello d'uso, il portafoglio. Per le voci future anche il giorno */
+function bilRow(x, inSpread, days, wait) {
   const t = x.t;
-  const bits = [];
+  const bits = wait && !inSpread ? [shortDate(useFromOf(t))] : [];
   if (noteOf(t)) bits.push(t.cat);
   if (!isPaid(t)) bits.push(t.type === 'income' ? 'non ricevuta da te' : 'non pagata da te');
   if (inSpread) {
@@ -1724,13 +2906,19 @@ function bilRow(x, inSpread, days) {
       <span class="main"><span class="t">${esc(titleOf(t))}</span><span class="s">${esc(bits.join(' · '))}</span></span>
       <span class="trail amt ${t.type === 'income' ? 'inc' : 'exp'}">${esc(fmtSigned(x.v, t.type))}</span></button>`;
 }
-/* Lista sotto il calendario: divisa per giorno (dal più recente), ogni giorno col suo netto; in fondo le spalmate */
+/* Le voci con una data futura: si aprono con un tocco, dalla più vicina */
+function laterHtml({ later, laterNet, days }) {
+  if (!later.length) return '';
+  return `<button type="button" class="disc" data-action="bil-later" aria-expanded="${ui.later}"><span><span class="dt">Voci future</span><span class="ds">${esc(`${later.length === 1 ? '1 voce' : `${later.length} voci`}${ui.later ? '' : later.length === 1 ? ' nascosta' : ' nascoste'}, ${fmtDelta(laterNet)}`)}</span></span>${ic('down')}</button>
+    ${ui.later ? `<div class="group mt">${later.map((x) => bilRow(x, useToOf(x.t) !== useFromOf(x.t), days, true)).join('')}</div><p class="foot">I totali le contano già. Nell’elenco compaiono quando arriva il loro giorno.</p>` : ''}`;
+}
+/* Lista sotto il calendario: divisa per giorno (dal più recente), ogni giorno col suo netto; in fondo le spalmate e le future */
 function calListHtml(data) {
-  const { days, groups, spread } = data;
-  if (!groups.length && !spread.length) return `<div class="empty">${days.length ? 'Niente nei giorni selezionati.' : `Niente a ${esc(monthName(ui.month))}.`}</div>`;
+  const { days, groups, spread, later } = data;
+  if (!groups.length && !spread.length && !later.length) return `<div class="empty">${days.length ? 'Niente nei giorni selezionati.' : `Niente a ${esc(monthName(ui.month))}.`}</div>`;
   let h = groups.map((g) => `<div class="day-h"><b>${esc(dayHeader(g.day))}</b><span>${esc(fmtDelta(g.net))}</span></div><div class="group">${g.items.map((x) => bilRow(x, false, days)).join('')}</div>`).join('');
   if (spread.length) h += `<div class="day-h"><b>Spalmate su più giorni</b><span>${esc(fmtDelta(data.spreadNet))}</span></div><div class="group">${spread.map((x) => bilRow(x, true, days)).join('')}</div>`;
-  return h;
+  return h + laterHtml(data);
 }
 /* Categorie: del mese intero, oppure dei soli giorni selezionati (anche di mesi diversi) */
 function catSectionsHtml(data) {
@@ -1785,6 +2973,11 @@ function viewImpostazioni() {
     <section class="sec">${secHead('Categorie di uscita')}<div class="group">${cats('expense')}<button class="row act" data-action="cat-new" data-type="expense">${ic('plus')}Aggiungi categoria</button></div></section>
     <section class="sec">${secHead('Categorie di entrata')}<div class="group">${cats('income')}<button class="row act" data-action="cat-new" data-type="income">${ic('plus')}Aggiungi categoria</button></div>
       <p class="foot">Tocca una categoria per cambiarne emoji o nome. Se la rimuovi, i movimenti già registrati la mantengono.</p></section>
+    <section class="sec">${secHead('Banca')}<div class="group">
+        <button class="row act" data-action="bank-open">Importa il file della banca</button>
+        <button class="row act" data-action="auto-open">Pagamenti dalle notifiche</button>
+      </div>
+      <p class="foot">Scarichi dalla banca la lista dei movimenti, in Excel o in CSV, e l’app la legge qui sul dispositivo. Nessun collegamento al conto e nessuna password.</p></section>
     <section class="sec" id="backup">${secHead('Backup')}
       <input type="file" id="bk-file" class="vh" accept="application/json,.json,text/plain,.txt" tabindex="-1">
       <div class="group">
@@ -1933,6 +3126,7 @@ function sheetTx(p) {
         <div class="row field-row sub" id="r-end" hidden><label for="f-end" class="lbl">Fino al</label><span class="inline-amt"><input type="date" id="f-end" name="end" class="pill-date" aria-label="Fine della ricorrenza, facoltativa">${clearBtn('f-end', true)}</span></div>
       </div>`}
     </div>
+    ${editing && editing.bank ? `<p class="foot" style="overflow-wrap:anywhere">${editing.src === 'n' ? 'Dalla notifica' : 'Dalla banca'}: ${esc(editing.bank)}</p>` : ''}
     ${editing && editing.rid ? `<p class="foot">Creato da una ricorrenza: le modifiche valgono solo per questo movimento. <button type="button" class="link-inline" data-action="open-rule" data-id="${esc(editing.rid)}">Modifica la ricorrenza</button></p>` : ''}
     ${editing ? `<button type="button" class="btn block danger mt" data-action="tx-delete" data-id="${esc(editing.id)}">Elimina movimento</button>` : ''}`;
   const foot = `<button type="submit" class="btn primary block" id="f-submit">${editing ? 'Salva modifiche' : esc(T.add)}</button>`;
@@ -2145,11 +3339,14 @@ function sheetNewGoal() {
 function sheetWallet(p) {
   const w = p.id ? state.wallets.find((x) => x.id === p.id) : null;
   if (p.id && !w) return '';
+  const others = w && walletUsed(w.id) ? state.wallets.filter((x) => x !== w) : [];
   const body = `<div class="group mt">
       <div class="row field-row"><label for="w-name" class="lbl">Nome</label><input id="w-name" name="name" class="in-plain in-right" value="${esc(w ? w.name : '')}" placeholder="Es. Conto risparmio" autocomplete="off"${w ? '' : ' data-autofocus'}></div>
       <div class="row field-row"><label for="w-start" class="lbl">Saldo iniziale</label><span class="inline-amt"><input id="w-start" name="start" inputmode="decimal" placeholder="0,00" value="${w ? esc(amountInput(Number(w.start) || 0)) : ''}" autocomplete="off"><span aria-hidden="true">€</span></span></div>
     </div>
     <p class="foot">Quanto c’era quando hai iniziato a segnare i movimenti.${w ? ` Saldo di oggi: ${esc(fmtBal(balance(w)))}.` : ''}</p>
+    ${others.length ? `<div class="group mt"><div class="row field-row"><label for="w-into" class="lbl">Unisci a</label><select id="w-into" name="into" class="pill-select"><option value="">Nessuno</option>${others.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select></div></div>
+    <p class="foot">Se è lo stesso conto di un altro portafoglio: quando salvi, i movimenti passano lì e questo sparisce.</p>` : ''}
     ${w ? `<button type="button" class="btn block danger mt" data-action="wallet-delete" data-id="${esc(w.id)}">Elimina portafoglio</button>` : ''}`;
   return sheetShell('wallet', w ? 'Portafoglio' : 'Nuovo portafoglio', body, `<button type="submit" class="btn primary block">${w ? 'Salva' : 'Aggiungi portafoglio'}</button>`);
 }
@@ -2187,7 +3384,254 @@ function sheetUnpaid(p) {
     </div>`;
   return sheetShell('unpaid', s.label, body, '');
 }
-const SHEETS = { tx: sheetTx, rec: sheetRec, filter: sheetFilter, goal: sheetGoal, newgoal: sheetNewGoal, wallet: sheetWallet, cat: sheetCat, paste: sheetPaste, unpaid: sheetUnpaid };
+/* ---------- Importazione: spiegazione, notifiche, colonne, anteprima ---------- */
+const pickLabel = (text) => `<label class="btn primary block" for="im-file" role="button" tabindex="0">${text}</label>`;
+function sheetBank() {
+  const body = `<ol class="steps">
+      <li>Nel sito o nell’app della banca apri la lista dei movimenti e scaricala. Vanno bene sia Excel sia CSV: il tipo di file lo riconosce l’app.</li>
+      <li>Se puoi scegliere il periodo, prendi il più lungo.</li>
+      <li>Torna qui e scegli il file. Prima vedi un’anteprima: finché non confermi non viene aggiunto niente.</li>
+    </ol>
+    <p class="foot">Il file viene letto qui sul dispositivo e non va su nessun server. Finita l’importazione puoi cancellarlo.</p>`;
+  return sheetShell('bank', 'Importa dalla banca', body, pickLabel('Scegli il file'));
+}
+/* I nomi in grassetto sono quelli scritti nell'app Comandi Rapidi di iOS 27: se Apple li cambia, vanno cambiati anche qui */
+function sheetAuto() {
+  const tok = (t) => `<span class="tok">${t}</span>`;
+  const block = (...rows) => `<span class="scb">${rows.map((r) => `<span>${r}</span>`).join('')}</span>`;
+  const opt = (name, value) => `${name}<span class="end">${tok(value)}</span>`;
+  const body = `<p class="foot" style="margin:4px 4px 0">L’iPhone può segnare da solo i pagamenti in un file di testo, che poi scegli qui sotto. Quello che hai già preso non viene ripetuto. Si passa da un file perché iOS non lascia scrivere un’automazione dentro un’app web.</p>
+    <p class="foot" style="margin:8px 4px 0">Ti servono iOS 27 e una banca che nella notifica scrive l’importo: guarda le ultime che hai ricevuto. <a class="link-inline" href="https://github.com/leleroccia/piccole-finanze/blob/main/docs/automazione-iphone.md" target="_blank" rel="noopener">Su GitHub c’è un comando già pronto</a> da adattare, con qualche idea per migliorarlo.</p>
+    <h3 class="sh" style="margin-left:4px">Una volta sola, nell’app Comandi Rapidi</h3>
+    <ol class="steps">
+      <li><b>Quando parte.</b> Tocca +, poi in basso cerca «notifica» e scegli <b>Notifica</b>, quella con sotto «Quando ricevo una notifica». Tocca <b>App</b> e scegli quella della tua banca, oppure <b>Wallet</b> se paghi con Apple Pay. Poi <b>Aggiungi filtro</b> e scrivi €, o EUR se la tua banca scrive così. Scegli <b>Titolo</b> se nella notifica l’importo sta nella prima riga in grassetto, <b>Messaggio</b> se sta sotto.
+        ${block(`Quando ricevo una notifica da ${tok('La tua banca')}`, opt('Messaggio', '€'))}</li>
+      <li><b>Che cosa scrive.</b> Cerca e aggiungi <b>Testo</b>. Tocca il riquadro: sopra la tastiera trovi <b>Data attuale</b> e <b>Input comando rapido</b>. Metti la data e poi quattro volte l’input, con una barra in mezzo (tasto 123 e poi #+=). Tocca i quattro input uno alla volta e scegli <b>App</b>, <b>Titolo</b>, <b>Sottotitolo</b> e <b>Corpo</b>.
+        ${block('Testo', [tok('Data attuale'), tok('App'), tok('Titolo'), tok('Sottotitolo'), tok('Corpo')].join(' | '))}</li>
+      <li><b>Dove lo scrive.</b> Cerca e aggiungi <b>Aggiungi a file di testo</b>. Come cartella scegline una in <b>Su iPhone</b>: su iCloud Drive il file passerebbe dai server di Apple. Tocca la freccia per vedere le opzioni e scrivi il nome del file.
+        ${block(`Aggiungi ${tok('Testo')} a ${tok('La tua cartella')}`, opt('Percorso file', 'pagamenti.txt'), opt('Crea nuova riga', 'Attivo'))}</li>
+      <li><b>I permessi.</b> Tocca ▶︎ in basso. Se l’iPhone chiede qualcosa scegli <b>Consenti sempre</b>. Nel file arriva una riga con la sola data: va bene così, l’app la ignora.</li>
+      <li><b>Senza conferme.</b> Tocca ⓘ in basso, poi <b>Privacy</b>, e attiva <b>Consenti esecuzione quando bloccato</b>. Altrimenti l’iPhone ti chiede conferma a ogni pagamento.</li>
+      <li><b>La prova.</b> Fai un pagamento piccolo, torna qui e scegli il file.</li>
+    </ol>
+    <h3 class="sh" style="margin-left:4px">Se hai più carte o più conti</h3>
+    <p class="foot" style="margin:0 4px">Nella stessa automazione puoi scegliere più app. Ogni conto finisce nel suo portafoglio e, se non c’è ancora, l’app lo crea: lo vedi nell’anteprima e puoi cambiarlo.</p>
+    <h3 class="sh" style="margin-left:4px">Se qualcosa non va</h3>
+    <p class="foot" style="margin:0 4px"><b>Nel file non arriva niente.</b> Controlla che le notifiche della banca siano attive e che il filtro cerchi € nella riga giusta. Con alcune banche l’automazione non parte proprio: in quel caso resta il file della banca.</p>
+    <p class="foot" style="margin:8px 4px 0"><b>Non trovi Privacy.</b> A volte compare solo dopo che il comando ha chiesto un permesso: tocca prima ▶︎.</p>
+    <p class="foot" style="margin:8px 4px 0"><b>Manca un pagamento.</b> iOS ogni tanto ne salta qualcuno. Importa di tanto in tanto anche il file della banca: aggiunge solo quello che manca.</p>
+    <p class="foot" style="margin:8px 4px 0"><b>Arrivano doppi.</b> Tieni una sola automazione per carta.</p>
+    <p class="foot" style="margin:8px 4px 0"><b>Hai una versione prima di iOS 27.</b> Puoi farlo solo con Apple Pay. Nella scheda Automazione crea un’automazione <b>Transazione</b> (in alcune versioni si chiama Wallet) e scegli <b>Esegui immediatamente</b>. Nel testo metti Data attuale, Carta o biglietto, Esercente e Importo. Il resto è uguale.</p>`;
+  return sheetShell('auto', 'Pagamenti dalle notifiche', body, pickLabel('Scegli il file dei pagamenti'));
+}
+/* Le colonne non si capiscono da sole: le scegli tu, e per i file uguali l'app se le ricorda */
+function sheetCols() {
+  const rows = imp.table, c = imp.cols || {};
+  const first = Math.max(0, rows.findIndex((r) => r.some(isDay) && r.filter((v) => v !== '').length > 1));
+  const heads = c.heads && c.heads.length ? c.heads : rows[first - 1] || [];
+  const body = rows.slice(first, first + 80), wide = Math.max(...body.map((r) => r.length), 1);
+  const opts = (sel, none) => (none ? `<option value="-1">${none}</option>` : '') + Array.from({ length: wide }, (_, i) => {
+    const ex = body.map((r) => r[i]).find((v) => v !== undefined && v !== '');
+    if (ex === undefined) return '';
+    return `<option value="${i}"${i === sel ? ' selected' : ''}>${esc((String(heads[i] || '').trim() || `Colonna ${i + 1}`).slice(0, 26))}: ${esc(String(ex).slice(0, 20))}</option>`;
+  }).join('');
+  const field = (id, label, html) => `<div class="row field-row"><label class="lbl" for="co-${id}">${label}</label><select id="co-${id}" name="${id}" class="pill-select">${html}</select></div>`;
+  const two = c.in !== undefined;
+  const html = `<p class="foot" style="margin:4px 4px 12px">${c.sure || imp.manual ? 'Dimmi tu quali sono le colonne giuste' : 'Non ho riconosciuto tutte le colonne di questo file. Dimmi tu quali sono'}: accanto al nome c’è un esempio. La prossima volta me lo ricordo.</p>
+    <div class="group">
+      ${field('date', 'Data', opts(c.date))}
+      ${field('amount', 'Importo o uscite', opts(two ? c.out : c.amount))}
+      ${field('in', 'Entrate', opts(two ? c.in : -1, 'Nella stessa colonna'))}
+      ${field('text', 'Descrizione', opts((c.texts || [])[0], 'Nessuna'))}
+    </div>`;
+  return sheetShell('cols', 'Colonne del file', html, '<button type="submit" class="btn primary block">Continua</button>');
+}
+function submitCols(fd) {
+  const n = (k) => Number(fd.get(k) === null ? -1 : fd.get(k));
+  const date = n('date'), amount = n('amount'), plus = n('in'), text = n('text');
+  imp.cols = { date, ...(plus >= 0 && plus !== amount ? { in: plus, out: amount } : { amount }), texts: text >= 0 ? [text] : [], bal: -1, fee: -1, cur: -1, sign: -1, state: -1, cat: -1, from: 0, heads: [], off: 0, sure: false };
+  if (date === amount || !readTable()) return formError('Con queste colonne non trovo movimenti: controlla data e importo.');
+  imp.manual = true;
+  return openImport(imp);
+}
+
+const walletEmpty = () => !imp.base.tx.some((t) => t.wallet === imp.accs[0].wallet);
+function importIntro() {
+  const { info, items, src } = imp, d = items.map((x) => x.date).sort(), last = d[d.length - 1];
+  const out = [`${src === 'n' ? plural(items.length, 'pagamento', 'pagamenti') : plural(items.length, 'movimento', 'movimenti')} ${d[0] === last ? `del ${shortDate(last)}` : `dal ${shortDate(d[0])} al ${shortDate(last)}`}.`];
+  if (imp.demo) out.push('I dati di esempio lasceranno il posto a questi.');
+  if (info.pending) out.push(info.pending === 1 ? 'Un’operazione non ancora contabilizzata resta fuori: la troverai nel prossimo file.' : `${info.pending} operazioni non ancora contabilizzate restano fuori: le troverai nel prossimo file.`);
+  if (info.refused) out.push(info.refused === 1 ? 'Un’operazione annullata resta fuori.' : `${info.refused} operazioni annullate restano fuori.`);
+  if (info.foreign) out.push(info.foreign === 1 ? 'Un’operazione in un’altra valuta resta fuori.' : `${info.foreign} operazioni in un’altra valuta restano fuori.`);
+  if (info.none) out.push(info.none === 1 ? 'Una notifica senza importo è stata ignorata.' : `${info.none} notifiche senza importo sono state ignorate.`);
+  return out.join(' ');
+}
+function balanceHint() {
+  const bal = imp.info.bal;
+  if (!walletEmpty()) return `Puoi lasciarlo vuoto. Se lo scrivi, l’app regola il saldo iniziale del portafoglio così i conti tornano.${Number.isFinite(bal) ? ` Nel file c’è scritto ${fmtBal(bal)}.` : ''}`;
+  return Number.isFinite(bal) ? 'È il saldo scritto nel file. L’app regola il saldo iniziale del portafoglio così i conti tornano.' : 'Scrivi quanto c’è adesso sul conto. Se lo lasci vuoto, il portafoglio parte da zero.';
+}
+const balancePrefill = () => (walletEmpty() && Number.isFinite(imp.info.bal) ? amountInput(imp.info.bal) : '');
+function sheetImport() {
+  if (!imp) return '';
+  const { src, info, base, accs } = imp, one = accs.length === 1, fresh = accs[0].wallet === '+';
+  const pick = (a, id) => `<select id="${id}" class="pill-select im-acc" data-a="${accs.indexOf(a)}">${base.wallets.map((w) => `<option value="${esc(w.id)}"${w.id === a.wallet ? ' selected' : ''}>${esc(w.name)}</option>`).join('')}<option value="+"${a.wallet === '+' ? ' selected' : ''}>${one ? 'Nuovo portafoglio' : 'Nuovo'}</option></select>`;
+  const wallets = one
+    ? `<div class="row field-row"><label for="im-wallet" class="lbl">Portafoglio</label>${pick(accs[0], 'im-wallet')}</div>
+      <div class="row field-row" id="r-im-name"${fresh ? '' : ' hidden'}><label for="im-name" class="lbl">Nome</label><input id="im-name" name="name" class="in-plain in-right" value="${esc(freeName(accs[0].label || 'Conto'))}" placeholder="Es. Conto corrente" autocomplete="off"></div>`
+    : accs.map((a, i) => `<div class="row field-row"><label for="im-w${i}" class="lbl">${esc(a.label)}</label>${pick(a, `im-w${i}`)}</div>`).join('');
+  const body = `<p class="foot" style="margin:4px 4px 12px">${esc(importIntro())}</p>
+    <div class="group">
+      ${wallets}
+      ${src === 'b' && one ? `<div class="row field-row"><label for="im-bal" class="lbl">Saldo di oggi</label><span class="inline-amt"><input id="im-bal" name="bal" inputmode="decimal" placeholder="Facoltativo" value="${esc(balancePrefill())}" autocomplete="off"><span aria-hidden="true">€</span></span></div>` : ''}
+    </div>
+    <p class="foot" id="im-acc-h">${esc(accHint())}</p>
+    ${src === 'b' && one ? `<p class="foot" id="im-bal-h">${esc(balanceHint())}</p>` : ''}
+    ${info.canFlip ? `<div class="group mt"><div class="row field-row"><label for="im-flip" class="lbl">Gli importi sono spese</label><input type="checkbox" switch class="sw" id="im-flip"${imp.flip ? ' checked' : ''}></div>
+      <p class="opt-hint">Nel file quasi tutti gli importi sono senza il segno meno, come negli estratti conto delle carte.</p></div>` : ''}
+    <div id="im-list">${importList()}</div>
+    ${src === 'b' ? '<p class="foot">Date, importi o nomi sbagliati? <button type="button" class="link-inline" data-action="im-cols">Scegli tu le colonne</button></p>' : ''}
+    <p class="foot">Prima di aggiungere i movimenti l’app salva una copia dei dati: la recuperi da Impostazioni › Backup.</p>`;
+  return sheetShell('import', src === 'n' ? 'Pagamenti dalle notifiche' : 'Movimenti della banca', body, `<button type="submit" class="btn primary block" id="im-go">${importGo()}</button>`);
+}
+/* Dove vanno a finire i movimenti, detto solo quando non è già chiaro */
+function accHint() {
+  const { accs, src } = imp, a = accs[0], added = accs.filter((x) => x.wallet === '+');
+  const zero = src === 'n' ? ' Parte da zero: il saldo iniziale lo scrivi in Impostazioni › Portafogli.' : '';
+  if (accs.length > 1) return `Ogni conto va nel suo portafoglio: se è sbagliato cambialo, me lo ricordo.${added.length ? ` ${added.length > 1 ? 'I nuovi nascono' : 'Quello nuovo nasce'} quando confermi e ${added.length > 1 ? 'partono' : 'parte'} da zero: il saldo iniziale lo scrivi in Impostazioni › Portafogli.` : ''}`;
+  if (a.how === 'new') return `${a.label ? `«${a.label}» non è ancora tra i tuoi portafogli: nasce quando confermi.` : 'Sembra un conto diverso da quelli già importati: creo un portafoglio nuovo.'}${zero} Se è uno che hai già, sceglilo qui sopra.`;
+  if (a.how === 'first' && a.label) return `I movimenti di «${a.label}» vanno in «${accName(a)}». Se è un altro conto scegli «Nuovo portafoglio»: me lo ricordo per le prossime volte.`;
+  return a.wallet === '+' ? zero.trim() : '';
+}
+const importGo = () => { const n = imp.rows.filter(rowOn).length; return n ? `Aggiungi ${plural(n, 'movimento', 'movimenti')}` : 'Fatto'; };
+/* Poche righe: una per movimento, dalla più recente. Tante: raggruppate per nome, prima quelle che pesano di più */
+function importLines() {
+  const fresh = imp.rows.filter(rowIsNew), lines = [];
+  imp.grouped = fresh.length > 30;
+  if (imp.grouped) {
+    const by = new Map();
+    for (const r of fresh) { const k = imp.accs.indexOf(r.acc) + r.type + bankKeyOf(r.title); if (!by.has(k)) by.set(k, []); by.get(k).push(r); }
+    const sum = (l) => l.rows.reduce((a, r) => a + r.amount, 0);
+    for (const rows of by.values()) {
+      /* una sola categoria per riga: la più frequente del gruppo */
+      const n = new Map();
+      for (const r of rows) n.set(r.cat, (n.get(r.cat) || 0) + 1);
+      const top = [...n.entries()].sort((a, b) => b[1] - a[1])[0][0];
+      for (const r of rows) r.cat = top;
+      lines.push({ kind: 'new', rows });
+    }
+    lines.sort((a, b) => sum(b) - sum(a));
+  } else for (const r of fresh) lines.push({ kind: 'new', rows: [r] });
+  for (const r of imp.rows) {
+    if (r.dup || r.match) lines.push({ kind: 'old', rows: [r], note: r.match ? `Già segnato: «${titleOf(r.match)}» del ${shortDate(r.match.date)}` : '' });
+    else if (r.why || r.like) lines.push({ kind: 'check', rows: [r], note: r.why || r.like });
+  }
+  if (!imp.grouped) lines.sort((a, b) => b.rows[0].date.localeCompare(a.rows[0].date));
+  imp.lines = lines;
+}
+function importCats(r) {
+  const cats = catsFor(r.type), sel = rowCat(r);
+  const opt = (v, l) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(l)}</option>`;
+  return `${cats.map((c) => opt(c, `${emojiOf(r.type, c)} ${c}`)).join('')}<optgroup label="Non conta nel bilancio">${imp.base.wallets.filter((w) => w.id !== r.acc.wallet).map((w) => opt(MOVE + w.id, `${r.type === 'income' ? 'Arriva da' : 'Sposta in'} ${w.name}`)).join('')}${opt(MOVE, 'Altro spostamento')}</optgroup>`;
+}
+function importLine(l, i) {
+  const r = l.rows[0], n = l.rows.length;
+  return `<div class="row im"><input type="checkbox" class="tick" id="im-${i}" data-l="${i}"${l.rows.every(rowOn) ? ' checked' : ''}>
+    <span class="main"><span class="im-h"><label class="t" for="im-${i}">${esc(r.title)}</label>
+      <span class="trail amt ${r.type === 'income' ? 'inc' : 'exp'}">${esc(fmtSigned(l.rows.reduce((a, x) => a + x.amount, 0), r.type))}</span></span>
+      <span class="im-s"><span${imp.accs.length > 1 ? ' class="w"' : ''}>${esc((n > 1 ? plural(n, 'movimento', 'movimenti') : shortDate(r.date)) + (imp.accs.length > 1 ? ` · ${accName(r.acc)}` : ''))}</span><select class="im-cat" data-l="${i}" aria-label="Categoria di ${esc(r.title)}">${importCats(r)}</select></span>
+      ${l.note ? `<span class="im-n">${esc(l.note)}</span>` : ''}</span></div>`;
+}
+function importTiles() {
+  let inc = 0, exp = 0;
+  for (const r of imp.rows) if (rowOn(r) && !toWallet(r)) { if (r.type === 'income') inc += r.amount; else exp += r.amount; }
+  return `<div class="tile"><div class="l">Entrate</div><div class="v amt inc">${esc(fmtSigned(inc, 'income'))}</div></div>
+    <div class="tile"><div class="l">Uscite</div><div class="v amt exp">${esc(fmtSigned(exp, 'expense'))}</div></div>`;
+}
+/* Le righe «Sposta in…» restano soldi tuoi: fuori da entrate e uscite, dette a parte */
+const toWallet = (r) => rowCat(r)[0] === MOVE && rowCat(r).length > 1;
+const importMoved = () => movedNote(imp.rows.filter((r) => rowOn(r) && toWallet(r)).reduce((a, r) => a + r.amount, 0));
+function refreshTiles() { $('#im-tiles').innerHTML = importTiles(); $('#im-moved').innerHTML = importMoved(); }
+function importList() {
+  importLines();
+  const of = (kind) => imp.lines.map((l, i) => [l, i]).filter(([l]) => l.kind === kind);
+  const html = (list) => `<div class="group">${list.map(([l, i]) => importLine(l, i)).join('')}</div>`;
+  const fresh = of('new'), check = of('check'), old = of('old');
+  const lost = fresh.filter(([l]) => l.rows.every((r) => r.ask)), sure = fresh.filter(([l]) => !l.rows.every((r) => r.ask));
+  const cut = (list) => (imp.all || fresh.length <= 50 ? list : list.slice(0, 20)), hidden = fresh.length - cut(lost).length - cut(sure).length;
+  let h = `<div class="tiles mt" id="im-tiles"${fresh.length + check.length ? '' : ' hidden'} aria-label="Totale dei movimenti da aggiungere">${importTiles()}</div><div id="im-moved">${importMoved()}</div>`;
+  h += importMissing();
+  if (lost.length) h += `<h3 class="sh">Scegli tu la categoria</h3>${html(cut(lost))}<p class="foot">Per questi non ho trovato una categoria adatta. Quella che scegli me la ricordo per le prossime volte.</p>`;
+  h += fresh.length
+    ? `${sure.length ? `<h3 class="sh">Da aggiungere</h3>${html(cut(sure))}` : ''}${hidden ? `<button type="button" class="btn block tinted mt" data-action="im-all">Mostra gli altri ${num0.format(hidden)}</button>` : ''}
+      ${imp.grouped ? '<p class="foot">Sono raggruppati per nome: la categoria vale per tutti i movimenti della riga.</p>' : ''}`
+    : `<div class="empty">Niente di nuovo: ${check.length ? 'il resto è' : 'è'} già nell’app.</div>`;
+  if (check.length) h += `<h3 class="sh">Da controllare</h3>${html(check)}<p class="foot">Questi li aggiungi solo se li spunti.</p>`;
+  if (old.length) {
+    h += `<button type="button" class="disc" data-action="im-old" aria-expanded="${imp.old}"><span><span class="dt">Già presenti</span><span class="ds">${esc(plural(old.length, 'movimento, resta com’è', 'movimenti, restano come sono'))}</span></span>${ic('down')}</button>`;
+    if (imp.old) h += `<div class="mt">${html(old.slice(0, 100))}</div>${old.length > 100 ? `<p class="foot">Ne vedi 100 su ${num0.format(old.length)}.</p>` : ''}`;
+  }
+  return h;
+}
+/* Spese riconosciute (una bolletta, una farmacia) per cui non hai una categoria adatta: propongo di crearla */
+function importMissing() {
+  const n = new Map();
+  for (const r of imp.rows) if (r.add && rowOn(r)) n.set(r.add, (n.get(r.add) || 0) + 1);
+  if (!n.size) return '';
+  const names = [...n.keys()].map((x) => `«${esc(x)}»`), tot = [...n.values()].reduce((a, b) => a + b, 0);
+  return `<div class="mt">${notice(`${tot === 1 ? 'Un movimento starebbe' : `${num0.format(tot)} movimenti starebbero`} meglio in ${names.length > 1 ? 'categorie' : 'una categoria'} che non hai: ${listText(names)}.`, `<button type="button" class="btn sm tinted" data-action="im-cats">${names.length > 1 ? 'Creale' : 'Creala'}</button>`)}</div>`;
+}
+function addImportCats() {
+  for (const r of imp.rows) {
+    if (!r.add) continue;
+    if (!catsFor(r.type).includes(r.add)) imp.fresh[r.type].push(r.add);
+    if (!r.set) r.cat = r.add;
+    r.ask = false;
+    r.add = '';
+  }
+  refreshImport();
+}
+/* Ridisegna solo l'elenco: portafoglio, saldo e scorrimento restano dove sono */
+function refreshImport() {
+  const el = $('#im-list');
+  if (!el || !imp) return;
+  el.innerHTML = importList();
+  $('#im-go').textContent = importGo();
+}
+function changeImport(t) {
+  const line = t.dataset.l !== undefined ? imp.lines[Number(t.dataset.l)] : null;
+  if (t.classList.contains('tick') && line) {
+    for (const r of line.rows) r.on = t.checked;
+    refreshTiles();
+    $('#im-go').textContent = importGo();
+  } else if (t.classList.contains('im-cat') && line) {
+    /* vale anche per le altre righe con lo stesso nome, se non le hai già cambiate tu */
+    const key = (l) => l.rows[0].type + bankKeyOf(l.rows[0].title), same = key(line);
+    for (const r of line.rows) r.set = true;
+    imp.lines.forEach((l, i) => {
+      if (l !== line && (l.rows[0].set || key(l) !== same)) return;
+      for (const r of l.rows) r.cat = t.value;
+      const sel = $(`.im-cat[data-l="${i}"]`);
+      if (sel) sel.value = t.value;
+    });
+    refreshTiles();
+  }
+  else if (t.id === 'im-flip') { imp.flip = t.checked; buildRows(); matchRows(); refreshImport(); }
+  else if (t.classList.contains('im-acc')) {
+    const a = imp.accs[Number(t.dataset.a)];
+    a.wallet = t.value;
+    a.how = 'set';
+    if ($('#r-im-name')) $('#r-im-name').hidden = t.value !== '+';
+    $('#im-acc-h').textContent = accHint();
+    const bal = $('#im-bal');
+    if (bal && bal.dataset.touched !== '1') bal.value = balancePrefill();
+    if ($('#im-bal-h')) $('#im-bal-h').textContent = balanceHint();
+    matchRows();
+    refreshImport();
+  }
+}
+
+const SHEETS = { tx: sheetTx, rec: sheetRec, filter: sheetFilter, goal: sheetGoal, newgoal: sheetNewGoal, wallet: sheetWallet, cat: sheetCat, paste: sheetPaste, unpaid: sheetUnpaid, bank: sheetBank, auto: sheetAuto, cols: sheetCols, import: sheetImport };
 let sheetTimer = 0;
 function openSheet(kind, params) {
   closeSheetNow(false);
@@ -2220,7 +3664,7 @@ function closeSheetNow(rerender) {
   ui.sheet = null;
   formState = null;
   document.body.classList.toggle('noscroll', !!ui.ask);
-  if (rerender) render();
+  if (rerender) { imp = null; render(); }
   if (back && !ui.ask) openSheet(back.kind, back);
 }
 
@@ -2276,6 +3720,7 @@ function submitTx(fd) {
     msg = type === 'income' ? 'Entrata aggiunta.' : 'Uscita aggiunta.';
     if (!paid && ui.view !== 'bilancio') msg = `${type === 'income' ? 'Entrata aggiunta al Bilancio. Non l’hai ricevuta tu' : 'Uscita aggiunta al Bilancio. Non l’hai pagata tu'}: in Movimenti la trovi nella riga in fondo al mese.`;
   }
+  if (!rep && ui.view === 'bilancio' && isLater(rec)) msg += ` Nel Bilancio è tra le voci future fino al ${shortDate(useFrom)}.`;
   ui.formType = type; ui.lastCat[type] = cat;
   if (paid) ui.formWallet = wallet;
   /* il mese mostrato segue la sezione in cui ti trovi: bilancio = mese in cui l'hai sfruttato, altrimenti mese del movimento */
@@ -2333,6 +3778,16 @@ function submitNewGoal(fd) {
   state.goals.push({ id: uid(), name, target, saved: 0 });
   save(); closeSheet(); toast('Obiettivo aggiunto.');
 }
+const walletUsed = (id) => state.tx.some((t) => isPaid(t) && t.wallet === id) || state.recurring.some((r) => r.wallet === id);
+/* Movimenti, ricorrenze, saldo iniziale e conti abbinati passano all'altro portafoglio, e il primo sparisce */
+function mergeWallet(w, to) {
+  for (const x of [...state.tx, ...state.recurring]) if (x.wallet === w.id) x.wallet = to.id;
+  to.start = round2((Number(to.start) || 0) + (Number(w.start) || 0));
+  if (fromOf(w).length) to.from = [...new Set([...fromOf(to), ...fromOf(w)])];
+  state.wallets = state.wallets.filter((x) => x !== w);
+  if (ui.wallet === w.id) ui.wallet = 'all';
+  if (ui.formWallet === w.id) ui.formWallet = to.id;
+}
 function submitWallet(fd) {
   const p = ui.sheet;
   const name = String(fd.get('name') || '').trim();
@@ -2341,8 +3796,11 @@ function submitWallet(fd) {
   if (!name || Number.isNaN(start)) return formError('Scrivi un nome e un saldo iniziale valido.');
   if (p.id) {
     const w = state.wallets.find((x) => x.id === p.id);
+    const to = state.wallets.find((x) => x.id === fd.get('into') && x !== w);
+    if (w && to) snapshot();
     if (w) { w.name = name; w.start = start; }
-    save(); closeSheet(); return toast('Portafoglio salvato.');
+    if (w && to) mergeWallet(w, to);
+    save(); closeSheet(); return toast(w && to ? `Portafogli uniti: i movimenti sono in «${to.name}».` : 'Portafoglio salvato.');
   }
   state.wallets.push({ id: uid(), name, start });
   save(); closeSheet(); toast('Portafoglio aggiunto.');
@@ -2410,9 +3868,9 @@ function confirmHtml() {
 }
 function performDelete(a, d) {
   if (a === 'del-wallet') {
-    const used = state.tx.some((t) => isPaid(t) && t.wallet === d.id) || state.recurring.some((r) => r.wallet === d.id);
+    const used = walletUsed(d.id);
     if (state.wallets.length < 2) return toast('Serve almeno un portafoglio.', true);
-    if (used) return toast('Questo portafoglio ha movimenti o ricorrenze: spostali in un altro portafoglio prima di eliminarlo.', true);
+    if (used) return toast('Questo portafoglio ha movimenti o ricorrenze: con «Unisci a» li sposti in un altro.', true);
     state.wallets = state.wallets.filter((w) => w.id !== d.id);
     if (ui.wallet === d.id) ui.wallet = 'all';
     save(); closeSheetNow(true);
@@ -2437,7 +3895,7 @@ function toast(msg, isErr) {
   el.hidden = false;
   el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.hidden = true; }, isErr ? 5200 : 2600);
+  toastTimer = setTimeout(() => { el.hidden = true; }, isErr ? 5200 : Math.min(6000, Math.max(2600, msg.length * 60)));
 }
 const notice = (text, acts) => `<div class="notice"><span>${text}</span>${acts ? `<div class="acts">${acts}</div>` : ''}</div>`;
 function bannersHtml() {
@@ -2450,10 +3908,11 @@ function bannersHtml() {
   else if (isIOS() && !isStandalone() && !lsGet(HINT_KEY)) {
     b += notice('Per usarla come app: in Safari tocca <b>Condividi</b> (su iOS 26 è nel menu «…») e poi <b>Aggiungi alla schermata Home</b>. I dati inseriti qui in Safari non passano all’app installata.', '<button class="btn sm" data-action="close-hint">Ho capito</button>');
   }
-  if (state.demo) b += notice('Stai vedendo dati di esempio.', '<button class="btn sm primary" data-action="clear-demo">Inizia da zero</button><button class="btn sm" data-action="goto-backup">Importa un backup</button>');
+  if (state.demo) b += notice('Stai vedendo dati di esempio. Puoi partire dai movimenti della tua banca oppure da zero.', '<button class="btn sm primary" data-action="bank-open">Importa dalla banca</button><button class="btn sm" data-action="clear-demo">Inizia da zero</button><button class="btn sm" data-action="goto-backup">Importa un backup</button>');
   else if (state.tx.length) {
     const d = lastBackupDays();
     if (d === null || d >= CONFIG.backupReminderDays) b += notice(`${d === null ? 'Non hai ancora esportato un backup.' : `Ultimo backup ${d} giorni fa.`} I dati sono solo su questo dispositivo.`, '<button class="btn sm" data-action="export-backup">Esporta backup</button>');
+    if (isIOS() && !lsGet(AUTO_HINT_KEY) && state.tx.some((t) => t.src)) b += notice('Vuoi prendere i prossimi pagamenti dalle notifiche dell’iPhone?', '<button class="btn sm primary" data-action="auto-open">Come si fa</button><button class="btn sm" data-action="auto-no">No, grazie</button>');
   }
   return b;
 }
@@ -2492,7 +3951,7 @@ function go(view) {
   ui.view = next;
   closeSheetNow(false);
   if (ui.ask) closeAsk();
-  if (next !== 'bilancio') ui.calSel = new Set(); /* i giorni scelti valgono finché resti nel Bilancio */
+  if (next !== 'bilancio') { ui.calSel = new Set(); ui.later = false; } /* i giorni scelti e le voci future aperte valgono finché resti nel Bilancio */
   try { if (location.hash.slice(1) !== ui.view) location.hash = ui.view; } catch (e) { /* niente */ }
   render();
   const sc = $('#scroll');
@@ -2544,6 +4003,7 @@ document.addEventListener('click', (e) => {
       if (ui.calSel.has(d.d)) ui.calSel.delete(d.d); else ui.calSel.add(d.d);
       return refreshSel();
     case 'cal-clear': ui.calSel = new Set(); return refreshSel();
+    case 'bil-later': ui.later = !ui.later; return refreshSel();
     case 'filters': return openSheet('filter');
     case 'clear-filter':
       if (d.f === 'type') ui.filterType = 'all';
@@ -2552,7 +4012,7 @@ document.addEventListener('click', (e) => {
       return render();
     case 'f-reset-all': ui.filterType = 'all'; ui.wallet = 'all'; ui.filterCat = 'all'; return render();
     case 'search-clear': { ui.query = ''; const q = $('#q'); if (q) q.value = ''; return updateMovBody(); }
-    case 'sheet-bg': if (e.target !== el) return; return closeSheet();
+    case 'sheet-bg': if (e.target !== el || (ui.sheet && ui.sheet.kind === 'import')) return; return closeSheet(); /* l'anteprima si chiude solo con la ✕: un tocco fuori butterebbe via le scelte */
     case 'sheet-close': return closeSheet();
     case 'opt-toggle': return toggleOpts(el);
     case 'cat-pick': if (formState) { formState.cat = d.cat; markChips('#f-cats', 'cat', d.cat); } return;
@@ -2574,6 +4034,13 @@ document.addEventListener('click', (e) => {
     case 'cat-edit': return openSheet('cat', { type: d.type, name: d.name });
     case 'cat-new': return openSheet('cat', { type: d.type });
     case 'paste-open': return openSheet('paste');
+    case 'bank-open': return openSheet('bank');
+    case 'auto-open': lsSet(AUTO_HINT_KEY, '1'); renderBanners(); return openSheet('auto');
+    case 'auto-no': lsSet(AUTO_HINT_KEY, '1'); return renderBanners();
+    case 'im-cols': return openSheet('cols');
+    case 'im-all': imp.all = true; return refreshImport();
+    case 'im-cats': return addImportCats();
+    case 'im-old': imp.old = !imp.old; return refreshImport();
     case 'export-backup': exportBackup(); return;
     case 'copy-backup': return copyBackup();
     case 'export-csv': exportCsv(); return;
@@ -2613,6 +4080,12 @@ document.addEventListener('change', (e) => {
     if (t.id === 'f-from' || t.id === 'f-to') t.dataset.touched = '1';
     if (t.id === 'f-end' || t.id === 'r-end') { const b = t.parentElement && t.parentElement.querySelector('.q-clear'); if (b) b.hidden = !t.value; }
     if (['paid', 'split', 'when', 'usemode', 'rep'].includes(t.name)) syncForm();
+    if (kind === 'import' && imp) changeImport(t);
+  }
+  if (t.id === 'im-file') {
+    const f = t.files && t.files[0];
+    t.value = '';
+    if (f) importFile(f);
   }
   if (t.name === 'theme') { ui.theme = t.value; lsSet(THEME_KEY, t.value); applyTheme(); }
   if (t.id === 'bk-file') {
@@ -2633,7 +4106,7 @@ document.addEventListener('input', (e) => {
   if (t.id === 'q') { ui.query = t.value; updateMovBody(); }
   if (t.id === 'na-name') { const em = $('#na-emoji'); if (em && em.dataset.touched !== '1') em.value = t.value.trim() ? guessEmoji(t.value, '') : ''; }
   if (t.id === 'c-name') { const em = $('#c-emoji'); if (em && em.dataset.touched !== '1') em.value = t.value.trim() ? guessEmoji(t.value, fallbackEmoji(ui.sheet && ui.sheet.type)) : ''; }
-  if (t.id === 'na-emoji' || t.id === 'c-emoji' || t.id === 'f-from' || t.id === 'f-to') t.dataset.touched = '1';
+  if (t.id === 'na-emoji' || t.id === 'c-emoji' || t.id === 'f-from' || t.id === 'f-to' || t.id === 'im-bal') t.dataset.touched = '1';
 });
 document.addEventListener('submit', (e) => {
   const f = e.target.closest('form[data-form]');
@@ -2648,6 +4121,8 @@ document.addEventListener('submit', (e) => {
   if (kind === 'wallet') return submitWallet(fd);
   if (kind === 'cat') return submitCat(fd);
   if (kind === 'paste') return prepareImport(fd.get('text'));
+  if (kind === 'cols') return submitCols(fd);
+  if (kind === 'import') return submitImport(fd);
   return closeSheet();
 });
 document.addEventListener('keydown', (e) => {
@@ -2661,7 +4136,7 @@ document.addEventListener('keydown', (e) => {
     if (t.id === 'na-name' || t.id === 'na-emoji') { e.preventDefault(); addCatInline(); }
     else if (t.id === 'f-note') { e.preventDefault(); hideSugs(); t.blur(); }
     else if (t.id === 'q') { e.preventDefault(); t.blur(); }
-    else if (t.matches && t.matches('label.row[for]')) { e.preventDefault(); t.click(); }
+    else if (t.matches && t.matches('label[role="button"]')) { e.preventDefault(); t.click(); }
   }
 });
 window.addEventListener('hashchange', () => {
@@ -2710,7 +4185,7 @@ document.addEventListener('pointerdown', (e) => {
   const hit = tgt.closest('.pace-hit');
   if (hit && paceCache) { scrub = { svg: hit.ownerSVGElement, id: e.pointerId }; moveScrub(e); return; }
   const head = tgt.closest('.sheet-head');
-  if (head && !tgt.closest('button')) drag = { sheet: head.closest('.sheet'), id: e.pointerId, y0: e.clientY, dy: 0 };
+  if (head && !tgt.closest('button') && !(ui.sheet && ui.sheet.kind === 'import')) drag = { sheet: head.closest('.sheet'), id: e.pointerId, y0: e.clientY, dy: 0 };
 });
 window.addEventListener('pointermove', (e) => {
   if (calMouse && e.pointerId === calMouse.id) {
@@ -2836,7 +4311,8 @@ document.addEventListener('visibilitychange', () => {
   if (swReg) swReg.update().catch(() => {});
   if (todayStr() === lastDay) return;
   lastDay = todayStr();
-  if (generateRecurring()) save();
+  generateRecurring();
+  save();
   if (!ui.sheet && !ui.ask) render();
 });
 

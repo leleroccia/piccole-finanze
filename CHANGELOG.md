@@ -1,5 +1,32 @@
 # Novità
 
+## 2.2.0
+
+**I movimenti della banca, senza riscriverli.** Scarichi dalla banca la lista dei movimenti e l'app la legge sul tuo dispositivo. Nessun collegamento al conto e nessuna password.
+
+**File della banca**
+- Vanno bene **Excel** (`.xlsx` e `.xls`) e **CSV**. Il tipo di file e le colonne li riconosce l'app. Se con la tua banca non ci riesce, scegli tu le colonne e la volta dopo se le ricorda.
+- Prima di aggiungere qualcosa vedi un'**anteprima**: ogni movimento ha una categoria proposta, che puoi cambiare, e una spunta per lasciarlo fuori. Se sono tanti li trovi raggruppati per nome.
+- Le **categorie** l'app le propone dal tipo di spesa e impara dalle tue scelte: un supermercato mai visto finisce dove metti gli altri. I movimenti che non riconosce stanno in cima e li sistemi una volta sola. Se ti manca una categoria come Casa o Salute, te la fa creare da lì.
+- I movimenti che hai già non si ripetono, nemmeno se li avevi scritti a mano o li ha creati una ricorrenza, e una ricorrenza non ripete un pagamento già importato. Quelli dubbi stanno in **Da controllare** e si aggiungono solo se li spunti. Quello che cancelli non torna con il file successivo.
+- Un **prelievo** diventa uno spostamento nei Contanti e non conta come spesa.
+- Se scrivi il **saldo di oggi**, il portafoglio parte dalla cifra giusta.
+- Con **più carte o più conti** ognuno finisce nel suo portafoglio, e quello che manca lo crea l'app. Nell'anteprima vedi dove va ogni conto: se lo cambi, la volta dopo se lo ricorda. Se ne nasce uno di troppo, lo unisci a un altro da Impostazioni → Portafogli.
+- Lo trovi al primo avvio, in Impostazioni → Banca e, dopo la prima volta, sotto i portafogli in Panoramica.
+
+**Pagamenti dalle notifiche, su iPhone**
+- Con iOS 27 un'automazione di Comandi Rapidi può segnare ogni pagamento in un file di testo, che poi scegli nell'app. I passaggi sono in Impostazioni → Banca → **Pagamenti dalle notifiche**. In [questa pagina](docs/automazione-iphone.md) c'è anche un comando già pronto, con qualche idea per migliorarlo.
+- Non funziona con tutte le banche: a volte la notifica non dice l'importo o l'automazione non parte. Se importi ogni tanto anche il file della banca, l'app aggiunge solo quello che manca.
+
+**Bilancio**
+- Le voci con una data futura non stanno più in mezzo alle altre: fino a quel giorno restano chiuse in fondo all'elenco, sotto **Voci future**, e si aprono con un tocco. I totali del mese le contano come prima.
+
+**Movimenti**
+- Nella scheda di un movimento importato c'è anche il testo originale della banca, e la ricerca guarda anche lì.
+- Se nel mese hai spostato soldi tra due tuoi portafogli, la cifra è scritta a parte sotto Entrate e Uscite.
+
+**Dati e backup**: stessa struttura (versione 3) e stessa chiave, quindi i backup passano dalla 2.1 alla 2.2 e viceversa. Nel backup finiscono anche i testi originali dei movimenti importati.
+
 ## 2.1.2
 
 - **Panoramica**: nel grafico dei consumi il pallino non copre più la scritta «Ritmo di…» del mese scorso. Ora la scritta sta sopra il grafico, con un trattino che richiama la linea tratteggiata.
