@@ -51,7 +51,8 @@ Su iPhone puoi anche raccogliere i pagamenti man mano che li fai, con un'automaz
 
 ## Cosa sa fare
 
-- **Panoramica**: saldo totale e portafogli, ritmo di spesa rispetto al mese scorso, categorie, prossime scadenze e obiettivi di risparmio.
+- **Panoramica**: saldo disponibile e portafogli, ritmo di spesa rispetto al mese scorso, categorie e prossime scadenze.
+- **Obiettivi**: metti da parte dei soldi per qualcosa. Escono dal saldo disponibile ma restano tuoi: vedi sempre quanti sono e li riprendi quando vuoi.
 - **Movimenti**: i soldi davvero usciti ed entrati, giorno per giorno, con ricerca e filtri. Se hai più portafogli, in Impostazioni scegli quello da cui parte ogni nuova spesa.
 - **Bilancio**: quanto hai consumato tu, nel giorno in cui l'hai usato. Tiene conto delle spese divise con altri, di quelle offerte e degli abbonamenti da spalmare sui mesi. Le voci con una data futura restano chiuse in fondo all'elenco fino a quel giorno.
 - **Ricorrenti**: affitto, abbonamenti ed entrate fisse si aggiungono da soli alla data prevista.
@@ -105,6 +106,8 @@ Ogni movimento ha:
 - `twin` (facoltativo): l'altra metà di uno spostamento tra due portafogli
 
 Un portafoglio può avere `from` (facoltativo): i conti e le carte abbinati, con `b:` davanti se arrivano dal file della banca e `n:` se arrivano dalle notifiche.
+
+Un obiettivo ha `saved`, cioè quanto c'è dentro, e `held`, che dice da quali portafogli viene (`{ id: cifra }`, la somma è `saved`). Il saldo disponibile è il saldo del portafoglio meno queste cifre: versare e prelevare non crea movimenti.
 
 I saldi dei portafogli e la lista di Movimenti usano solo i movimenti con `paid`. Quelli senza compaiono in Movimenti solo nella riga in fondo al mese e nella ricerca. Il bilancio usa `share`, ripartito sui giorni tra `useFrom` e `useTo`.
 

@@ -1,5 +1,16 @@
 # Novità
 
+## 2.4.0
+
+**I soldi negli obiettivi non sembrano più da spendere.**
+
+- In Panoramica il numero grande è il **saldo disponibile**: quello che hai, meno quello che hai messo negli obiettivi. Lì accanto c'è scritto quanto hai negli obiettivi, e se lo tocchi ci arrivi subito.
+- Quando versi in un obiettivo scegli da quale **portafoglio** prendere i soldi. Anche nella riga del portafoglio vedi quanto puoi spendere e, sotto, quanto è negli obiettivi.
+- I soldi restano tuoi: se prelevi, o se elimini l'obiettivo, tornano nel portafoglio da cui venivano. In Movimenti e nel Bilancio non cambia niente, perché non è una spesa.
+- Quando vuoi usarli, prima prelevali dall'obiettivo e poi segna la spesa come sempre.
+- **Se avevi già soldi negli obiettivi**, l'app li prende dal primo portafoglio che li copre, partendo da quello predefinito. Se non è quello giusto, preleva dall'obiettivo e versa di nuovo dal portafoglio che vuoi.
+- **Dati e backup**: stessa struttura (versione 3) e stessa chiave, quindi i backup passano dalla 2.3 alla 2.4 e viceversa. La 2.3 mostra ancora il saldo intero.
+
 ## 2.3.0
 
 - **Portafoglio predefinito**: in Impostazioni → Portafogli scegli da quale portafoglio parte ogni nuova spesa. Vale anche per entrate e ricorrenze, e nel modulo puoi sempre cambiarlo. Con **Automatico** resta tutto come prima: il primo della lista, poi l'ultimo che hai usato. La scelta compare se hai almeno due portafogli.

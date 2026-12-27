@@ -210,6 +210,8 @@ button.row:active, label.row:active { background: var(--press); }
 .t-line { display: flex; align-items: baseline; gap: 8px; }
 .t-line .t { flex: 1 1 auto; min-width: 0; -webkit-line-clamp: 1; }
 .t-line .pct { color: var(--ink-2); font-size: 15px; font-variant-numeric: tabular-nums; }
+.t-line.long .t { -webkit-line-clamp: 2; }
+.main .s.held { text-align: right; font-size: 13px; line-height: 17px; font-variant-numeric: tabular-nums; }
 .trail { flex: none; margin-left: auto; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* Spesa divisa in Movimenti: sopra quanto è uscito dal portafoglio, sotto la tua parte */
 .trail.two { display: flex; flex-direction: column; align-items: flex-end; }
@@ -427,6 +429,11 @@ html.kb .sheet-foot { padding-bottom: 10px; }
 .hero .l { font-size: 15px; color: var(--ink-2); }
 .hero .num { font-size: clamp(36px, 12vw, 52px); line-height: 1.08; font-weight: 600; letter-spacing: -0.02em; margin-top: 2px; overflow-wrap: anywhere; }
 .hero .num.neg { color: var(--exp); }
+/* Quanto c'è negli obiettivi: accanto al saldo su due righe; se non ci sta va sotto, su una riga sola */
+.num-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; }
+.aside { flex: 1 1 104px; border: 0; background: none; padding: 4px 0; color: var(--accent); font-size: 15px; line-height: 19px; font-weight: 500; text-align: left; }
+.aside > * { display: inline-block; white-space: nowrap; }
+.aside b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .delta { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 15px; color: var(--ink-2); }
 .delta svg.i { width: 16px; height: 16px; stroke-width: 2.2; }
 .delta.up { color: var(--inc); }
@@ -622,7 +629,7 @@ html.kb .sheet-foot { padding-bottom: 10px; }
 
 <script>
 /* ============ CONFIGURAZIONE (modifica qui per cambiare l'app) ============ */
-const APP_VERSION = '2.3.0'; /* tienila uguale a VERSION in sw.js */
+const APP_VERSION = '2.4.0'; /* tienila uguale a VERSION in sw.js */
 const CONFIG = {
   currency: 'EUR',
   locale: { it: 'it-IT', en: 'en-GB' }, /* come si scrivono date e importi nelle due lingue */
@@ -963,8 +970,8 @@ function seedDemo() {
     cats: { expense: [...CONFIG.defaultCategories.expense], income: [...CONFIG.defaultCategories.income] },
     emoji: { expense: {}, income: {} }, seen: [],
     goals: [
-      { id: uid(), name: 'Cuffie nuove', target: 250, saved: 90 },
-      { id: uid(), name: 'Viaggio estivo', target: 600, saved: 180 }
+      { id: uid(), name: 'Cuffie nuove', target: 250, saved: 90, held: { contanti: 90 } },
+      { id: uid(), name: 'Viaggio estivo', target: 600, saved: 180, held: { contanti: 180 } }
     ]
   };
 }
@@ -1031,6 +1038,7 @@ function migrate(raw) {
   const em = s.emoji && typeof s.emoji === 'object' ? s.emoji : {};
   s.emoji = { expense: cleanEmojiMap(em.expense), income: cleanEmojiMap(em.income) };
   s.seen = Array.isArray(s.seen) ? s.seen.filter((x) => typeof x === 'string') : [];
+  settleGoals(s);
   return s;
 }
 /* Copia automatica dello stato precedente (prima di ripristini, azzeramenti o aggiornamenti dei dati) */
@@ -1200,11 +1208,49 @@ const isLater = (t, today = todayStr()) => useFromOf(t) > today;
 const inWallet = (t) => ui.wallet === 'all' || (isPaid(t) && t.wallet === ui.wallet);
 const walletName = (id) => trName((state.wallets.find((w) => w.id === id) || { name: '?' }).name);
 /* PORTAFOGLIO: conta solo i soldi davvero usciti o entrati, fino a oggi */
-function balance(w) {
+function balanceIn(s, w) {
   const today = todayStr();
   let b = Number(w.start) || 0;
-  for (const t of state.tx) if (isPaid(t) && t.wallet === w.id && t.date <= today) b += t.type === 'income' ? t.amount : -t.amount;
+  for (const t of s.tx) if (isPaid(t) && t.wallet === w.id && t.date <= today) b += t.type === 'income' ? t.amount : -t.amount;
   return b;
+}
+const balance = (w) => balanceIn(state, w);
+/* OBIETTIVI: i soldi messi da parte restano nel portafoglio, ma non contano nel saldo disponibile.
+   g.held dice da quali portafogli vengono ({ id: cifra }) e la somma è sempre g.saved */
+const heldSum = (g) => round2(Object.values(g.held).reduce((a, v) => a + v, 0));
+const heldIn = (id) => round2(state.goals.reduce((a, g) => a + (g.held[id] || 0), 0));
+const available = (w) => round2(balance(w) - heldIn(w.id));
+/* Toglie una cifra da un obiettivo: prima dal portafoglio scelto, poi dagli altri, dal più grande. Restituisce i portafogli in cui torna */
+function takeBack(g, amount, first) {
+  const ids = Object.keys(g.held).sort((a, b) => (b === first) - (a === first) || g.held[b] - g.held[a]), back = [];
+  for (const id of ids) {
+    const v = round2(Math.min(amount, g.held[id]));
+    if (v <= 0) break;
+    amount = round2(amount - v);
+    g.held[id] = round2(g.held[id] - v);
+    if (!g.held[id]) delete g.held[id];
+    back.push(id);
+  }
+  g.saved = heldSum(g);
+  return back;
+}
+/* Fino alla 2.3 un obiettivo non diceva da dove venivano i soldi: li prendo dal primo portafoglio che li copre,
+   a partire da quello predefinito, oppure dal più pieno */
+function settleGoals(s) {
+  const ids = new Set(s.wallets.map((w) => w.id));
+  for (const g of s.goals) {
+    g.saved = Math.max(0, round2(Number(g.saved) || 0));
+    g.held = Object.fromEntries(Object.entries(g.held && typeof g.held === 'object' ? g.held : {})
+      .map(([id, v]) => [id, round2(Number(v) || 0)]).filter(([id, v]) => ids.has(id) && v > 0));
+  }
+  const free = (w) => round2(balanceIn(s, w) - s.goals.reduce((a, g) => a + (g.held[w.id] || 0), 0));
+  for (const g of s.goals) {
+    const miss = round2(g.saved - heldSum(g));
+    if (miss < 0) takeBack(g, -miss);
+    if (miss <= 0) continue;
+    const w = [s.wallets.find((x) => x.id === s.defaultWallet), ...s.wallets].find((x) => x && free(x) >= miss) || s.wallets.reduce((a, x) => (free(x) > free(a) ? x : a));
+    g.held[w.id] = round2((g.held[w.id] || 0) + miss);
+  }
 }
 /* Saldo totale dei portafogli alla fine di un giorno (per il grafico del saldo) */
 function walletTotalAt(day) {
@@ -2726,11 +2772,14 @@ function goalsSection() {
       <span class="s">${tr(`${esc(fmt(g.saved))} di ${esc(fmt(g.target))}`, `${esc(fmt(g.saved))} of ${esc(fmt(g.target))}`)}</span><span class="meter"><i style="width:${pct}%"></i></span></span>
     </button>`;
   }).join('');
-  return `<section class="sec">${secHead(tr('Obiettivi', 'Goals'))}<div class="group">${rows}<button class="row act" data-action="goal-new">${ic('plus')}${tr('Nuovo obiettivo', 'New goal')}</button></div>${state.goals.length ? '' : `<p class="foot">${tr('Metti da parte per qualcosa: cuffie, un viaggio, la bici.', 'Save up for something: headphones, a trip, a bike.')}</p>`}</section>`;
+  return `<section class="sec" id="goals">${secHead(tr('Obiettivi', 'Goals'))}<div class="group">${rows}<button class="row act" data-action="goal-new">${ic('plus')}${tr('Nuovo obiettivo', 'New goal')}</button></div>${!state.goals.length ? `<p class="foot">${tr('Metti da parte per qualcosa: cuffie, un viaggio, la bici.', 'Save up for something: headphones, a trip, a bike.')}</p>`
+    : state.goals.some((g) => g.saved > 0) ? `<p class="foot">${tr('Questi soldi sono ancora tuoi, ma non contano nel saldo disponibile. Se ti servono, tocca un obiettivo e prelevali.', 'This money is still yours, but it isn’t counted in the available balance. If you need it, tap a goal and take it out.')}</p>` : ''}</section>`;
 }
 function viewPanoramica() {
-  const rows = state.wallets.map((w) => ({ w, b: balance(w) }));
-  const tot = rows.reduce((a, r) => a + r.b, 0);
+  const rows = state.wallets.map((w) => ({ w, b: available(w), h: heldIn(w.id) }));
+  const tot = round2(rows.reduce((a, r) => a + r.b, 0)), held = round2(rows.reduce((a, r) => a + r.h, 0));
+  const inGoals = tr('negli obiettivi', 'in goals');
+  const num = `<div class="num${tot <= -0.005 ? ' neg' : ''}">${esc(fmtBal(tot))}</div>`;
   const hist = balanceHistory(30);
   const flat = hist.every((h) => Math.abs(h.v - hist[0].v) < 0.005);
   const delta = hist[hist.length - 1].v - hist[0].v;
@@ -2738,14 +2787,17 @@ function viewPanoramica() {
   const deltaHtml = flat ? '' : `<div class="delta ${delta >= 0 ? 'up' : 'down'}">${ic(delta >= 0 ? 'up' : 'dn')}${tr(`${esc(fmtDelta(delta))} negli ultimi 30 giorni`, `${esc(fmtDelta(delta))} in the last 30 days`)}</div>`;
   return `${largeTitle(tr('Panoramica', 'Overview'), today)}
     <section class="hero" aria-label="${tr('Saldo', 'Balance')}">
-      <div class="l">${tr('Saldo totale', 'Total balance')}</div>
-      <div class="num${tot <= -0.005 ? ' neg' : ''}">${esc(fmtBal(tot))}</div>
+      <div class="l">${held > 0 ? tr('Saldo disponibile', 'Available balance') : tr('Saldo totale', 'Total balance')}</div>
+      ${held > 0 ? `<div class="num-row">${num}<button class="aside" data-action="goto-goals"><b>${esc(fmtDelta(held))}</b> <span>${inGoals}</span></button></div>` : num}
       ${deltaHtml}
       ${flat ? '<div style="height:16px"></div>' : sparkSvg(hist)}
     </section>
-    <div class="group">${rows.map(({ w, b }) => `<button class="row has-lead" data-action="wallet-open" data-id="${esc(w.id)}">
-        ${lead(walletEmoji(w.name))}<span class="main"><span class="t">${esc(trName(w.name))}</span></span>
-        <span class="trail${b <= -0.005 ? ' amt exp' : ''}">${esc(fmtBal(b))}</span>${chev()}</button>`).join('')}${state.tx.some((t) => t.src) ? `<label class="row act" for="im-file" role="button" tabindex="0">${ic('tray')}${tr('Importa movimenti', 'Import transactions')}</label>` : ''}</div>
+    <div class="group">${rows.map(({ w, b, h }) => {
+      const name = `<span class="t">${esc(trName(w.name))}</span>`, amt = `<span class="trail${b <= -0.005 ? ' amt exp' : ''}">${esc(fmtBal(b))}</span>`;
+      return `<button class="row has-lead" data-action="wallet-open" data-id="${esc(w.id)}">
+        ${lead(walletEmoji(w.name))}${h > 0 ? `<span class="main"><span class="t-line long">${name}${amt}</span><span class="s held">${esc(fmtDelta(h))} ${inGoals}</span></span>` : `<span class="main">${name}</span>
+        ${amt}`}${chev()}</button>`;
+    }).join('')}${state.tx.some((t) => t.src) ? `<label class="row act" for="im-file" role="button" tabindex="0">${ic('tray')}${tr('Importa movimenti', 'Import transactions')}</label>` : ''}</div>
     ${paceSection()}${donutSection()}${upcomingSection()}${goalsSection()}`;
 }
 
@@ -3394,16 +3446,32 @@ function sheetFilter() {
   const foot = `<div class="two-btn" style="margin-top:0"><button type="button" class="btn" data-action="f-reset">${tr('Azzera', 'Reset')}</button><button type="button" class="btn primary" data-action="sheet-close">${tr('Mostra', 'Show')}</button></div>`;
   return sheetShell('filter', tr('Filtra i movimenti', 'Filter transactions'), body, foot);
 }
+const walletNames = (ids) => listText(ids.map((id) => tr(`«${walletName(id)}»`, `“${walletName(id)}”`)));
+/* Il portafoglio proposto per un obiettivo: quello da cui viene la parte più grande, altrimenti quello di ogni nuova spesa */
+const goalWallet = (g) => Object.keys(g.held).sort((a, b) => g.held[b] - g.held[a])[0] || startWallet();
+function goalHint(g, id, typed) {
+  const w = state.wallets.find((x) => x.id === id) || state.wallets[0], free = available(w), over = typed > free;
+  return `${tr(`In «${trName(w.name)}» hai ${fmtBal(free)} disponibili${over ? ': se ne versi di più, va sotto zero' : ''}.`, `You have ${fmtBal(free)} available in “${trName(w.name)}”${over ? ': if you add more, it goes below zero' : ''}.`)} ${g.saved > 0
+    ? tr(`Se ti servono i soldi dell’obiettivo, prelevali: tornano in ${walletNames(Object.keys(g.held))}.`, `If you need the money in this goal, take it out: it goes back to ${walletNames(Object.keys(g.held))}.`)
+    : tr('Quello che versi resta tuo: esce dal saldo disponibile e lo riprendi quando vuoi.', 'What you add is still yours: it leaves the available balance, and you can take it back whenever you like.')}`;
+}
+function syncGoalHint() {
+  const g = state.goals.find((x) => x.id === ui.sheet.id), el = $('#g-h');
+  if (!g || !el) return;
+  const text = goalHint(g, $('#sheet-form [name="wallet"]').value, parseAmount($('#g-amt').value));
+  if (el.textContent !== text) el.textContent = text;
+}
 function sheetGoal(p) {
   const g = state.goals.find((x) => x.id === p.id);
   if (!g) return '';
   const pct = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0;
-  const left = Math.max(0, g.target - g.saved), goal = esc(fmt(g.target)), miss = esc(fmt(left));
+  const left = Math.max(0, g.target - g.saved), goal = esc(fmt(g.target)), miss = esc(fmt(left)), wallet = goalWallet(g);
   const body = `<div class="goal-hero"><div class="ge" aria-hidden="true">${esc(goalEmoji(g.name))}</div><div class="gv">${esc(fmt(g.saved))}</div>
       <div class="gs">${left > 0 ? tr(`di ${goal}, mancano ${miss}`, `of ${goal}, ${miss} to go`) : tr(`di ${goal}, obiettivo raggiunto`, `of ${goal}, goal reached`)}</div>
       <span class="meter"><i style="width:${pct}%"></i></span></div>
     <h3 class="sh">${tr('Versa o preleva', 'Add or take out')}</h3>
-    <div class="group"><div class="row field-row"><label for="g-amt" class="lbl">${tr('Importo', 'Amount')}</label><span class="inline-amt"><input id="g-amt" name="amount" inputmode="decimal" placeholder="${tr('0,00', '0.00')}" autocomplete="off"><span aria-hidden="true">€</span></span></div></div>
+    <div class="group"><div class="row field-row"><label for="g-amt" class="lbl">${tr('Importo', 'Amount')}</label><span class="inline-amt"><input id="g-amt" name="amount" inputmode="decimal" placeholder="${tr('0,00', '0.00')}" autocomplete="off"><span aria-hidden="true">€</span></span></div>${walletRow(wallet)}</div>
+    <p class="foot" id="g-h" aria-live="polite">${esc(goalHint(g, wallet))}</p>
     <div class="two-btn"><button type="submit" name="op" value="add" class="btn primary">${tr('Versa', 'Add')}</button><button type="submit" name="op" value="sub" class="btn">${tr('Preleva', 'Take out')}</button></div>
     <h3 class="sh">${tr('Modifica', 'Edit')}</h3>
     <div class="group">
@@ -3419,7 +3487,7 @@ function sheetNewGoal() {
       <div class="row field-row"><label for="g-name" class="lbl">${tr('Nome', 'Name')}</label><input id="g-name" name="name" class="in-plain in-right" placeholder="${tr('Es. Cuffie, viaggio, bici', 'E.g. Headphones, trip, bike')}" autocomplete="off" data-autofocus></div>
       <div class="row field-row"><label for="g-target" class="lbl">${tr('Da raggiungere', 'Target')}</label><span class="inline-amt"><input id="g-target" name="target" inputmode="decimal" placeholder="${tr('0,00', '0.00')}" autocomplete="off"><span aria-hidden="true">€</span></span></div>
     </div>
-    <p class="foot">${tr('Poi ci versi dentro i soldi quando vuoi, dalla Panoramica.', 'Then you can add money to it whenever you like, from Overview.')}</p>`;
+    <p class="foot">${tr('Poi ci versi i soldi quando vuoi, dalla Panoramica. Escono dal saldo disponibile, ma restano tuoi e puoi riprenderli.', 'Then you can add money to it whenever you like, from Overview. It leaves the available balance, but it’s still yours and you can take it back.')}</p>`;
   return sheetShell('newgoal', tr('Nuovo obiettivo', 'New goal'), body, `<button type="submit" class="btn primary block">${tr('Aggiungi obiettivo', 'Add goal')}</button>`);
 }
 function sheetWallet(p) {
@@ -3430,7 +3498,7 @@ function sheetWallet(p) {
       <div class="row field-row"><label for="w-name" class="lbl">${tr('Nome', 'Name')}</label><input id="w-name" name="name" class="in-plain in-right" value="${esc(w ? trName(w.name) : '')}" placeholder="${tr('Es. Conto risparmio', 'E.g. Savings account')}" autocomplete="off"${w ? '' : ' data-autofocus'}></div>
       <div class="row field-row"><label for="w-start" class="lbl">${tr('Saldo iniziale', 'Starting balance')}</label><span class="inline-amt"><input id="w-start" name="start" inputmode="decimal" placeholder="${tr('0,00', '0.00')}" value="${w ? esc(amountInput(Number(w.start) || 0)) : ''}" autocomplete="off"><span aria-hidden="true">€</span></span></div>
     </div>
-    <p class="foot">${tr('Quanto c’era quando hai iniziato a segnare i movimenti.', 'How much was in it when you started adding transactions.')}${w ? tr(` Saldo di oggi: ${esc(fmtBal(balance(w)))}.`, ` Today’s balance: ${esc(fmtBal(balance(w)))}.`) : ''}</p>
+    <p class="foot">${tr('Quanto c’era quando hai iniziato a segnare i movimenti.', 'How much was in it when you started adding transactions.')}${w ? tr(` Saldo di oggi: ${esc(fmtBal(balance(w)))}${heldIn(w.id) > 0 ? `, di cui ${esc(fmt(heldIn(w.id)))} negli obiettivi` : ''}.`, ` Today’s balance: ${esc(fmtBal(balance(w)))}${heldIn(w.id) > 0 ? `, of which ${esc(fmt(heldIn(w.id)))} is in goals` : ''}.`) : ''}</p>
     ${others.length ? `<div class="group mt"><div class="row field-row"><label for="w-into" class="lbl">${tr('Unisci a', 'Merge into')}</label><select id="w-into" name="into" class="pill-select"><option value="">${tr('Nessuno', 'None')}</option>${others.map((x) => `<option value="${esc(x.id)}">${esc(trName(x.name))}</option>`).join('')}</select></div></div>
     <p class="foot">${tr('Se è lo stesso conto di un altro portafoglio: quando salvi, i movimenti passano lì e questo sparisce.', 'If it’s the same account as another wallet: when you save, its transactions move there and this one goes away.')}</p>` : ''}
     ${w ? `<button type="button" class="btn block danger mt" data-action="wallet-delete" data-id="${esc(w.id)}">${tr('Elimina portafoglio', 'Delete wallet')}</button>` : ''}`;
@@ -3877,23 +3945,34 @@ function submitGoal(fd, submitter) {
   }
   const amount = parseAmount(fd.get('amount'));
   if (!(amount > 0)) return formError(tr('Scrivi quanto vuoi versare o prelevare.', 'Enter how much you want to add or take out.'));
-  g.saved = Math.max(0, Math.round((g.saved + (op === 'sub' ? -amount : amount)) * 100) / 100);
-  save(); closeSheet();
-  toast(op === 'sub' ? tr('Prelievo registrato.', 'Money taken out.') : tr('Versamento registrato.', 'Money added.'));
+  const id = state.wallets.some((w) => w.id === fd.get('wallet')) ? fd.get('wallet') : goalWallet(g);
+  let done;
+  if (op === 'sub') {
+    if (!(g.saved > 0)) return formError(tr('In questo obiettivo non c’è ancora niente da prelevare.', 'There’s nothing to take out of this goal yet.'));
+    if (amount > g.saved) return formError(tr(`In questo obiettivo ci sono ${fmt(g.saved)}: scrivi una cifra più bassa.`, `There’s ${fmt(g.saved)} in this goal: enter a lower amount.`));
+    const back = walletNames(takeBack(g, amount, id));
+    done = tr(`Prelievo registrato: ${fmt(amount)} di nuovo disponibili in ${back}.`, `Money taken out: ${fmt(amount)} available again in ${back}.`);
+  } else {
+    g.held[id] = round2((g.held[id] || 0) + amount);
+    g.saved = heldSum(g);
+    done = tr(`Versamento registrato: ${fmt(amount)} presi da ${walletNames([id])}.`, `Money added: ${fmt(amount)} taken from ${walletNames([id])}.`);
+  }
+  save(); closeSheet(); toast(done);
 }
 function submitNewGoal(fd) {
   const name = String(fd.get('name') || '').trim();
   const target = parseAmount(fd.get('target'));
   if (!name || !(target > 0)) return formError(tr('Scrivi un nome e un importo maggiore di zero.', 'Enter a name and an amount greater than zero.'));
-  state.goals.push({ id: uid(), name, target, saved: 0 });
+  state.goals.push({ id: uid(), name, target, saved: 0, held: {} });
   save(); closeSheet(); toast(tr('Obiettivo aggiunto.', 'Goal added.'));
 }
-const walletUsed = (id) => state.tx.some((t) => isPaid(t) && t.wallet === id) || state.recurring.some((r) => r.wallet === id);
-/* Movimenti, ricorrenze, saldo iniziale e conti abbinati passano all'altro portafoglio, e il primo sparisce */
+const walletUsed = (id) => state.tx.some((t) => isPaid(t) && t.wallet === id) || state.recurring.some((r) => r.wallet === id) || heldIn(id) > 0;
+/* Movimenti, ricorrenze, saldo iniziale, soldi negli obiettivi e conti abbinati passano all'altro portafoglio, e il primo sparisce */
 function mergeWallet(w, to) {
   for (const x of [...state.tx, ...state.recurring]) if (x.wallet === w.id) x.wallet = to.id;
   to.start = round2((Number(to.start) || 0) + (Number(w.start) || 0));
   if (fromOf(w).length) to.from = [...new Set([...fromOf(to), ...fromOf(w)])];
+  for (const g of state.goals) if (g.held[w.id]) { g.held[to.id] = round2((g.held[to.id] || 0) + g.held[w.id]); delete g.held[w.id]; }
   state.wallets = state.wallets.filter((x) => x !== w);
   if (ui.wallet === w.id) ui.wallet = 'all';
   if (ui.formWallet === w.id) ui.formWallet = to.id;
@@ -3950,7 +4029,7 @@ function askText(a, d) {
     const t = state.tx.find((x) => x.id === d.id);
     return { title: t ? tr(`Eliminare «${titleOf(t)}»?`, `Delete “${titleOf(t)}”?`) : tr('Eliminare questo movimento?', 'Delete this transaction?'), body: t ? tr(`${t.type === 'income' ? 'Entrata' : 'Uscita'} di ${fmt(t.amount)} del ${fullDate(t.date)}, categoria ${t.cat}.`, `${t.type === 'income' ? 'Income' : 'Expense'} of ${fmt(t.amount)} on ${fullDate(t.date)}, category ${trName(t.cat)}.`) : '', yes: tr('Elimina', 'Delete') };
   }
-  if (a === 'del-goal') { const g = state.goals.find((x) => x.id === d.id); return { title: tr('Eliminare questo obiettivo?', 'Delete this goal?'), body: g ? tr(`${g.name}: ${fmt(g.saved)} messi da parte.`, `${g.name}: ${fmt(g.saved)} saved.`) : '', yes: tr('Elimina', 'Delete') }; }
+  if (a === 'del-goal') { const g = state.goals.find((x) => x.id === d.id); return { title: tr('Eliminare questo obiettivo?', 'Delete this goal?'), body: !g ? '' : g.saved > 0 ? tr(`«${g.name}»: ${fmt(g.saved)} tornano disponibili in ${walletNames(Object.keys(g.held))}.`, `“${g.name}”: ${fmt(g.saved)} will be available again in ${walletNames(Object.keys(g.held))}.`) : tr(`In «${g.name}» non c’è ancora niente.`, `There’s nothing in “${g.name}” yet.`), yes: tr('Elimina', 'Delete') }; }
   if (a === 'del-cat') return { title: tr(`Rimuovere «${trName(d.name)}»?`, `Remove “${trName(d.name)}”?`), body: tr('I movimenti già registrati mantengono la categoria.', 'Existing transactions keep the category.'), yes: tr('Rimuovi', 'Remove'), note: '' };
   if (a === 'del-rec') { const r = state.recurring.find((x) => x.id === d.id); return { title: tr('Eliminare questa ricorrenza?', 'Delete this recurring transaction?'), body: (r ? `${titleOf(r)}, ${fmt(r.amount)} ${String(tr(CONFIG.frequencies[r.freq]) || '').toLowerCase()}. ` : '') + tr('I movimenti già creati restano.', 'The transactions already created stay.'), yes: tr('Elimina', 'Delete') }; }
   if (a === 'del-wallet') { const w = state.wallets.find((x) => x.id === d.id); return { title: w ? tr(`Eliminare «${trName(w.name)}»?`, `Delete “${trName(w.name)}”?`) : tr('Eliminare questo portafoglio?', 'Delete this wallet?'), body: '', yes: tr('Elimina', 'Delete') }; }
@@ -3981,7 +4060,7 @@ function performDelete(a, d) {
   if (a === 'del-wallet') {
     const used = walletUsed(d.id);
     if (state.wallets.length < 2) return toast(tr('Serve almeno un portafoglio.', 'You need at least one wallet.'), true);
-    if (used) return toast(tr('Questo portafoglio ha movimenti o ricorrenze: con «Unisci a» li sposti in un altro.', 'This wallet has transactions or recurring ones: use “Merge into” to move them to another one.'), true);
+    if (used) return toast(tr('Questo portafoglio ha movimenti, ricorrenze o soldi negli obiettivi: con «Unisci a» li sposti in un altro.', 'This wallet has transactions, recurring ones or money in goals: use “Merge into” to move them to another one.'), true);
     state.wallets = state.wallets.filter((w) => w.id !== d.id);
     if (ui.wallet === d.id) ui.wallet = 'all';
     if (state.defaultWallet === d.id) delete state.defaultWallet;
@@ -4125,6 +4204,7 @@ document.addEventListener('click', (e) => {
     case 'donut-sel': return selectDonut(d.k);
     case 'goal-open': return openSheet('goal', { id: d.id });
     case 'goal-new': return openSheet('newgoal');
+    case 'goto-goals': { const sec = $('#goals'); if (sec) sec.scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'auto' : 'smooth' }); return; }
     case 'bar-month': ui.month = d.m; return render();
     /* un tocco aggiunge o toglie il giorno; subito dopo un trascinamento il tocco è già stato contato */
     case 'cal-day':
@@ -4210,6 +4290,7 @@ document.addEventListener('change', (e) => {
     if (t.id === 'f-end' || t.id === 'r-end') { const b = t.parentElement && t.parentElement.querySelector('.q-clear'); if (b) b.hidden = !t.value; }
     if (['paid', 'split', 'when', 'usemode', 'rep'].includes(t.name)) syncForm();
     if (kind === 'import' && imp) changeImport(t);
+    if (kind === 'goal') syncGoalHint();
   }
   if (t.id === 'im-file') {
     const f = t.files && t.files[0];
@@ -4238,6 +4319,7 @@ document.addEventListener('input', (e) => {
   if (t.classList && t.classList.contains('amt-in')) sizeAmount(t);
   if (t.id === 'f-note') updateSugs();
   if (t.id === 'f-share') syncForm();
+  if (t.id === 'g-amt') syncGoalHint();
   if (t.id === 'q') { ui.query = t.value; updateMovBody(); }
   if (t.id === 'na-name') { const em = $('#na-emoji'); if (em && em.dataset.touched !== '1') em.value = t.value.trim() ? guessEmoji(t.value, '') : ''; }
   if (t.id === 'c-name') { const em = $('#c-emoji'); if (em && em.dataset.touched !== '1') em.value = t.value.trim() ? guessEmoji(t.value, fallbackEmoji(ui.sheet && ui.sheet.type)) : ''; }
