@@ -1,5 +1,13 @@
 # Novità
 
+## 2.4.1
+
+- **Categoria dal simbolo della notifica**: Revolut scrive per esempio «🍽️ Hai speso 8,50 €». Quando il nome del negozio non basta a capire che spesa è, l'app guarda il simbolo e propone la categoria dove metti di solito quel tipo di spesa. Con i simboli generici, come 💳, continua a chiederla a te.
+- Un prelievo scritto come «Hai prelevato 50 €» ora si sposta in Contanti, invece di contare come una spesa.
+- Se il nome di un negozio finisce con una parola corta, come «Di» o «La», quella parola resta con la maiuscola.
+- **Automazione per iPhone**: le istruzioni nell'app e la [guida](docs/automazione-iphone.md) dicono dove mettere il filtro con Revolut. Il comando condiviso lo ha ancora sul titolo e va spostato su **Messaggio**.
+- **Dati e backup**: nessun cambiamento.
+
 ## 2.4.0
 
 **I soldi negli obiettivi non sembrano più da spendere.**

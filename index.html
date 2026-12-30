@@ -629,7 +629,7 @@ html.kb .sheet-foot { padding-bottom: 10px; }
 
 <script>
 /* ============ CONFIGURAZIONE (modifica qui per cambiare l'app) ============ */
-const APP_VERSION = '2.4.0'; /* tienila uguale a VERSION in sw.js */
+const APP_VERSION = '2.4.1'; /* tienila uguale a VERSION in sw.js */
 const CONFIG = {
   currency: 'EUR',
   locale: { it: 'it-IT', en: 'en-GB' }, /* come si scrivono date e importi nelle due lingue */
@@ -1973,11 +1973,11 @@ const NAME_UPPER = new Set(['atm', 'eni', 'ip', 'tim', 'ovs', 'inps', 'dhl', 'up
 function prettyName(s) {
   const t = s.trim();
   const shout = !/[a-z]/.test(t);
-  return cap(t.split(/\s+/).map((w, i) => {
+  return cap(t.split(/\s+/).map((w, i, all) => {
     const l = w.toLowerCase();
     if (NAME_UPPER.has(l)) return l.toUpperCase();
     if (/^[\w-]+(?:\.[\w-]+)*\.[a-z]{2,3}$/.test(l)) return cap(l); /* un sito, come Amazon.it */
-    if (i && NAME_SMALL.has(l)) return l;
+    if (i && i < all.length - 1 && NAME_SMALL.has(l)) return l;
     if (!shout && (w.length < 4 || w !== w.toUpperCase())) return w;
     return l.replace(/(^|[^a-zà-ÿ0-9])([a-zà-ÿ])/g, (m, a, x) => a + x.toUpperCase()).replace(/(['’])S\b/g, '$1s');
   }).join(' '));
@@ -1990,7 +1990,7 @@ function bankCore(s) {
   for (const re of [/^[^a-z0-9à-ÿ]+|[^a-z0-9à-ÿ).!]+$/gi, BANK_TAIL]) t = t.replace(re, '').trim();
   return /[a-zà-ÿ]{2}/i.test(t) ? t : '';
 }
-const isCashOut = (s) => /\bpreliev|\bprelevament|cash withdrawal/i.test(s) && !/commission/i.test(s);
+const isCashOut = (s) => /\bpreliev|\bprelevament|\bhai prelevat|cash withdrawal|\byou withdrew\b|🏧/i.test(s) && !/commission/i.test(s);
 function bankTitle(texts, income) {
   const all = texts.join(' ');
   if (!income && isCashOut(all)) return tr('Prelievo', 'Withdrawal');
@@ -2058,7 +2058,22 @@ const BANK_KINDS = {
     [/interessi|dividend|cedol/, [/interess|invest|risparm|\binterest\b|savings/]]
   ]
 };
-/* Il numero della riga qui sopra, o -1. Guardo un testo alla volta: prima la categoria scritta dalla banca, poi il nome, poi tutto il resto */
+/* Revolut comincia l'avviso con un simbolo che dice il tipo di spesa: «🍽️ Hai speso 8,50 €». Qui ogni simbolo diventa una parola che
+   l'app conosce già. Ci sono solo quelli che vogliono dire una cosa sola: con 💳, 💸 o 📱 la categoria la scegli tu. */
+const BANK_SIGNS = {
+  ristorante: '🍽🍴🍕🍔🍟🌭🥪🌮🌯🥙🍝🍜🍣🍱🥡🍗🥘🥗🥐🍩🍰🧁🍦🍨☕🍵🧋🍺🍻🍷🍸🍹🥂',
+  supermercato: '🛒🥖🍞🥩🧀🥚🥛🥦🥕🥬🍅🍎🍏🍌🍇🍓',
+  benzina: '⛽', parcheggio: '🅿', trasporti: '🚕🚖🚗🚘🚙🚌🚍🚎🚐🚏🚇🚊🚋🚃🚆🚄🚅🚈🚉🚂🚝🚞🛴🚲⛴',
+  viaggi: '✈🛫🛬🏨🧳🏖🏝⛺🏕', 'tempo libero': '🎬🍿🎟🎫🎭🎮🕹🎳🎡🎢🎪🎤🎰', palestra: '🏋🧘',
+  shopping: '🛍👜💍💐🧸🛋🪑🏬', abbigliamento: '👕👚👗👖👔🧥👟👠👢👞', libreria: '📚📖', profumeria: '💄🧴', parrucchiere: '💇💈💅💆',
+  farmacia: '💊💉🩺🩹🦷🏥🚑', casa: '🏠🏡🏘', bolletta: '💡🔌🚰', telefono: '📞☎📶', scuola: '🎓🏫', veterinario: '🐾🐶🐱🐕🐈', sigarette: '🚬'
+};
+const SIGN_WORD = new Map(Object.entries(BANK_SIGNS).flatMap(([word, signs]) => [...signs.replace(/\ufe0f/g, '')].map((c) => [c, word])));
+function signOf(type, s) {
+  if (type === 'expense') for (const c of s) if (SIGN_WORD.has(c)) return SIGN_WORD.get(c);
+  return '';
+}
+/* Il numero della riga di BANK_KINDS, o -1. Guardo un testo alla volta: prima la categoria scritta dalla banca, poi il nome, poi il simbolo, poi tutto il resto */
 function kindOf(type, texts) {
   for (const raw of texts) {
     const s = norm(raw), i = s ? BANK_KINDS[type].findIndex(([re]) => re.test(s)) : -1;
@@ -2374,7 +2389,7 @@ function bankMemory(base) {
     const parts = t.bank ? t.bank.split(' | ') : [];
     const n = t.src === 'n' ? readNotif(parts) : null;
     const title = !t.bank ? noteOf(t) : t.src === 'n' ? (n ? n.title : '') : bankTitle(parts, t.type === 'income');
-    const kind = shareOf(t) === 0 || t.cat === otherCat(base.cats[t.type]) ? -1 : kindOf(t.type, [title, parts.join(' | ')]);
+    const kind = shareOf(t) === 0 || t.cat === otherCat(base.cats[t.type]) ? -1 : kindOf(t.type, [title, signOf(t.type, t.bank || ''), parts.join(' | ')]);
     if (kind >= 0) { const k = t.type + kind, votes = kinds.get(k) || new Map(); votes.set(t.cat, (votes.get(t.cat) || 0) + 1); kinds.set(k, votes); }
     if (!t.bank) continue;
     const key = t.type + bankKeyOf(title);
@@ -2407,7 +2422,7 @@ function buildRows() {
     const auto = src === 'n' ? it.title : bankTitle(it.texts, type === 'income');
     const old = names.get(type + bankKeyOf(auto)), was = old && old.cat;
     const valid = (c) => !!c && (c[0] === MOVE ? c === MOVE || base.wallets.some((w) => MOVE + w.id === c) : list.includes(c));
-    const texts = [it.hint, auto, bank], kind = kindOf(type, texts), said = it.tag && list.find((c) => [c, trName(c)].some((x) => norm(x) === norm(it.tag)));
+    const texts = [it.hint, auto, signOf(type, bank), bank], kind = kindOf(type, texts), said = it.tag && list.find((c) => [c, trName(c)].some((x) => norm(x) === norm(it.tag)));
     const cat = [said, was !== other && was, type === 'expense' && cash && isCashOut(bank) ? MOVE + cash.id : '', words.get(type + keyWords(auto)[0]),
       usual.get(type + kind), guessCat(list, type, kind, texts)].find(valid);
     /* nessuna idea: la scegli tu nell'anteprima. Non lo chiedo se l'altra volta l'hai già lasciato lì, o se è il suo posto (le commissioni) */
@@ -3558,20 +3573,20 @@ function sheetAuto() {
     <p class="foot" style="margin:8px 4px 0">You need iOS 27 and a bank that writes the amount in its notifications: check the latest ones you received. <a class="link-inline" href="https://github.com/leleroccia/piccole-finanze/blob/main/docs/automazione-iphone.md" target="_blank" rel="noopener">There’s a ready-made shortcut on GitHub</a> to adapt, with a few ideas to improve it (the page is in Italian).</p>
     <h3 class="sh" style="margin-left:4px">Just once, in the Shortcuts app</h3>
     <ol class="steps">
-      <li><b>When it starts.</b> Tap +, then search for “notification” at the bottom and choose <b>Notification</b>, the one with “When I receive a notification” under it. Tap <b>App</b> and choose your bank’s app, or <b>Wallet</b> if you pay with Apple Pay. Then tap <b>Add Filter</b> and type €, or EUR if that’s how your bank writes it. Choose <b>Title</b> if the amount is in the first line of the notification, the bold one, or <b>Message</b> if it’s below.
+      <li><b>When it starts.</b> Tap +, then search for “notification” at the bottom and choose <b>Notification</b>, the one with “When I receive a notification” under it. Tap <b>App</b> and choose your bank’s app, or <b>Wallet</b> if you pay with Apple Pay. Then tap <b>Add Filter</b> and type €, or EUR if that’s how your bank writes it. Choose <b>Title</b> if the amount is in the first line of the notification, the bold one, or <b>Message</b> if it’s below, as with Revolut.
         ${block(`When I receive a notification from ${tok('Your bank')}`, opt('Message', '€'))}</li>
       <li><b>What it writes.</b> Search for <b>Text</b> and add it. Tap the box: above the keyboard you’ll find <b>Current Date</b> and <b>Shortcut Input</b>. Insert the date and then the input four times, with a vertical bar in between (123 key, then #+=). Tap the four inputs one at a time and choose <b>App</b>, <b>Title</b>, <b>Subtitle</b> and <b>Body</b>.
         ${block('Text', [tok('Current Date'), tok('App'), tok('Title'), tok('Subtitle'), tok('Body')].join(' | '))}</li>
       <li><b>Where it writes it.</b> Search for <b>Append to Text File</b> and add it. For the folder, pick one in <b>On My iPhone</b>: with iCloud Drive the file would go through Apple’s servers. Tap the arrow to see the options and type the name of the file.
         ${block(`Append ${tok('Text')} to ${tok('Your folder')}`, opt('File Path', 'payments.txt'), opt('Make New Line', 'On'))}</li>
       <li><b>Permissions.</b> Tap ▶︎ at the bottom. If your iPhone asks for something, choose <b>Always Allow</b>. The file gets a line with just the date: that’s fine, the app ignores it.</li>
-      <li><b>No confirmations.</b> Tap ⓘ at the bottom, then <b>Privacy</b>, and turn on <b>Allow Running When Locked</b>. Otherwise your iPhone asks you to confirm every payment.</li>
+      <li><b>No confirmations.</b> If the first block has <b>Confirm Before Run</b>, turn it off. Then tap ⓘ at the bottom, <b>Privacy</b>, and turn on <b>Allow Running When Locked</b>. Otherwise your iPhone asks you to confirm every payment.</li>
       <li><b>Try it.</b> Make a small payment, come back here and choose the file.</li>
     </ol>
     <h3 class="sh" style="margin-left:4px">If you have more cards or accounts</h3>
     <p class="foot" style="margin:0 4px">You can choose several apps in the same automation. Each account ends up in its own wallet and, if there isn’t one yet, the app creates it: you’ll see it in the preview and you can change it.</p>
     <h3 class="sh" style="margin-left:4px">If something goes wrong</h3>
-    <p class="foot" style="margin:0 4px"><b>Nothing gets to the file.</b> Check that your bank’s notifications are on and that the filter looks for € in the right line. With some banks the automation never starts: in that case you still have the bank file.</p>
+    <p class="foot" style="margin:0 4px"><b>Nothing gets to the file.</b> Check that your bank’s notifications are on and that the filter looks for € in the right line. If it still doesn’t start, remove the filter: the app ignores notifications with no amount. With some banks the automation never starts: in that case you still have the bank file.</p>
     <p class="foot" style="margin:8px 4px 0"><b>You can’t find Privacy.</b> Sometimes it only shows up after the shortcut has asked for a permission: tap ▶︎ first.</p>
     <p class="foot" style="margin:8px 4px 0"><b>A payment is missing.</b> iOS skips one every now and then. Import the bank file from time to time too: it only adds what’s missing.</p>
     <p class="foot" style="margin:8px 4px 0"><b>They come in twice.</b> Keep just one automation per card.</p>
@@ -3579,20 +3594,20 @@ function sheetAuto() {
     <p class="foot" style="margin:8px 4px 0">Ti servono iOS 27 e una banca che nella notifica scrive l’importo: guarda le ultime che hai ricevuto. <a class="link-inline" href="https://github.com/leleroccia/piccole-finanze/blob/main/docs/automazione-iphone.md" target="_blank" rel="noopener">Su GitHub c’è un comando già pronto</a> da adattare, con qualche idea per migliorarlo.</p>
     <h3 class="sh" style="margin-left:4px">Una volta sola, nell’app Comandi Rapidi</h3>
     <ol class="steps">
-      <li><b>Quando parte.</b> Tocca +, poi in basso cerca «notifica» e scegli <b>Notifica</b>, quella con sotto «Quando ricevo una notifica». Tocca <b>App</b> e scegli quella della tua banca, oppure <b>Wallet</b> se paghi con Apple Pay. Poi <b>Aggiungi filtro</b> e scrivi €, o EUR se la tua banca scrive così. Scegli <b>Titolo</b> se nella notifica l’importo sta nella prima riga in grassetto, <b>Messaggio</b> se sta sotto.
+      <li><b>Quando parte.</b> Tocca +, poi in basso cerca «notifica» e scegli <b>Notifica</b>, quella con sotto «Quando ricevo una notifica». Tocca <b>App</b> e scegli quella della tua banca, oppure <b>Wallet</b> se paghi con Apple Pay. Poi <b>Aggiungi filtro</b> e scrivi €, o EUR se la tua banca scrive così. Scegli <b>Titolo</b> se nella notifica l’importo sta nella prima riga in grassetto, <b>Messaggio</b> se sta sotto, come con Revolut.
         ${block(`Quando ricevo una notifica da ${tok('La tua banca')}`, opt('Messaggio', '€'))}</li>
       <li><b>Che cosa scrive.</b> Cerca e aggiungi <b>Testo</b>. Tocca il riquadro: sopra la tastiera trovi <b>Data attuale</b> e <b>Input comando rapido</b>. Metti la data e poi quattro volte l’input, con una barra in mezzo (tasto 123 e poi #+=). Tocca i quattro input uno alla volta e scegli <b>App</b>, <b>Titolo</b>, <b>Sottotitolo</b> e <b>Corpo</b>.
         ${block('Testo', [tok('Data attuale'), tok('App'), tok('Titolo'), tok('Sottotitolo'), tok('Corpo')].join(' | '))}</li>
       <li><b>Dove lo scrive.</b> Cerca e aggiungi <b>Aggiungi a file di testo</b>. Come cartella scegline una in <b>Su iPhone</b>: su iCloud Drive il file passerebbe dai server di Apple. Tocca la freccia per vedere le opzioni e scrivi il nome del file.
         ${block(`Aggiungi ${tok('Testo')} a ${tok('La tua cartella')}`, opt('Percorso file', 'pagamenti.txt'), opt('Crea nuova riga', 'Attivo'))}</li>
       <li><b>I permessi.</b> Tocca ▶︎ in basso. Se l’iPhone chiede qualcosa scegli <b>Consenti sempre</b>. Nel file arriva una riga con la sola data: va bene così, l’app la ignora.</li>
-      <li><b>Senza conferme.</b> Tocca ⓘ in basso, poi <b>Privacy</b>, e attiva <b>Consenti esecuzione quando bloccato</b>. Altrimenti l’iPhone ti chiede conferma a ogni pagamento.</li>
+      <li><b>Senza conferme.</b> Se nel primo blocco c’è <b>Conferma prima di eseguire</b>, spegnilo. Poi tocca ⓘ in basso, <b>Privacy</b>, e attiva <b>Consenti esecuzione quando bloccato</b>. Altrimenti l’iPhone ti chiede conferma a ogni pagamento.</li>
       <li><b>La prova.</b> Fai un pagamento piccolo, torna qui e scegli il file.</li>
     </ol>
     <h3 class="sh" style="margin-left:4px">Se hai più carte o più conti</h3>
     <p class="foot" style="margin:0 4px">Nella stessa automazione puoi scegliere più app. Ogni conto finisce nel suo portafoglio e, se non c’è ancora, l’app lo crea: lo vedi nell’anteprima e puoi cambiarlo.</p>
     <h3 class="sh" style="margin-left:4px">Se qualcosa non va</h3>
-    <p class="foot" style="margin:0 4px"><b>Nel file non arriva niente.</b> Controlla che le notifiche della banca siano attive e che il filtro cerchi € nella riga giusta. Con alcune banche l’automazione non parte proprio: in quel caso resta il file della banca.</p>
+    <p class="foot" style="margin:0 4px"><b>Nel file non arriva niente.</b> Controlla che le notifiche della banca siano attive e che il filtro cerchi € nella riga giusta. Se ancora non parte togli il filtro: gli avvisi senza importo l’app li scarta. Con alcune banche l’automazione non parte proprio: in quel caso resta il file della banca.</p>
     <p class="foot" style="margin:8px 4px 0"><b>Non trovi Privacy.</b> A volte compare solo dopo che il comando ha chiesto un permesso: tocca prima ▶︎.</p>
     <p class="foot" style="margin:8px 4px 0"><b>Manca un pagamento.</b> iOS ogni tanto ne salta qualcuno. Importa di tanto in tanto anche il file della banca: aggiunge solo quello che manca.</p>
     <p class="foot" style="margin:8px 4px 0"><b>Arrivano doppi.</b> Tieni una sola automazione per carta.</p>

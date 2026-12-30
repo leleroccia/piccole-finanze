@@ -40,7 +40,7 @@ Il tipo di file e le colonne li riconosce l'app. Se con la tua banca non ci ries
 
 L'app non si collega al conto: legge il file sul tuo dispositivo. Finita l'importazione puoi cancellarlo.
 
-Su iPhone puoi anche raccogliere i pagamenti man mano che li fai, con un'automazione di Comandi Rapidi che li segna in un file di testo. Ogni tanto scegli quel file nell'app: iOS non permette a un'automazione di scrivere direttamente in un'app web. Non funziona con tutte le banche, quindi conviene importare ogni tanto anche il file: l'app aggiunge solo quello che manca. [Qui c'è un comando già pronto](docs/automazione-iphone.md), con le istruzioni per farlo da zero e qualche idea per migliorarlo.
+Su iPhone puoi anche raccogliere i pagamenti man mano che li fai, con un'automazione di Comandi Rapidi che li segna in un file di testo. Ogni tanto scegli quel file nell'app: iOS non permette a un'automazione di scrivere direttamente in un'app web. Non funziona con tutte le banche, quindi conviene importare ogni tanto anche il file: l'app aggiunge solo quello che manca. Se il nome del negozio non basta a capire la categoria, guarda il simbolo che alcune banche mettono nella notifica, come 🍽️ o 🛒. [Qui c'è un comando già pronto](docs/automazione-iphone.md), con le istruzioni per farlo da zero e qualche idea per migliorarlo.
 
 ## I tuoi dati
 
