@@ -1,8 +1,8 @@
-/* Service worker di Piccole Finanze: rende l'app disponibile offline.
+/* Service worker di All Square: rende l'app disponibile offline.
    Quando modifichi un file dell'app, cambia VERSION (e APP_VERSION in index.html):
    all'apertura successiva l'app mostrerà "È pronta una nuova versione" con il tasto Aggiorna. */
-const VERSION = '2.5.0';
-const PREFIX = 'piccole-finanze-';
+const VERSION = '2.6.0';
+const PREFIX = 'all-square-';
 const CACHE = PREFIX + VERSION;
 const SHELL = './';
 /* Dalla 2.0 l'app usa il font di sistema dell'iPhone: niente più cartella fonts */
@@ -77,7 +77,7 @@ self.addEventListener('fetch', (event) => {
       if (cached) return cached;
       const res = await network;
       if (res) return clean(res);
-      return new Response('<!doctype html><meta charset="utf-8"><title>Offline</title><p style="font:16px system-ui;padding:24px">Piccole Finanze non è ancora disponibile offline: aprila una volta con la connessione attiva.</p>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+      return new Response('<!doctype html><meta charset="utf-8"><title>Offline</title><p style="font:16px system-ui;padding:24px">All Square non è ancora disponibile offline: aprila una volta con la connessione attiva.</p>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     })());
     return;
   }

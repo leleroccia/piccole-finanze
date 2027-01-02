@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Piccole Finanze</title>
+<title>All Square</title>
 <meta name="description" content="Entrate, uscite, ricorrenze, obiettivi di risparmio e portafogli. I dati restano sul tuo dispositivo.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Finanze">
+<meta name="apple-mobile-web-app-title" content="All Square">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -21,7 +21,7 @@
 try { var t = localStorage.getItem('piccole-finanze-v1-tema'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
 </script>
 <style>
-/* Piccole Finanze 2.0: stile iOS nativo e minimal.
+/* All Square 2.0: stile iOS nativo e minimal.
    Usa il font di sistema (SF Pro su iPhone): nessun file di font da scaricare.
    I colori stanno tutti qui sotto; il tema scuro è nei blocchi qui sotto (applicato sia in automatico sia con il selettore). */
 :root {
@@ -637,7 +637,7 @@ html.kb .sheet-foot { padding-bottom: 10px; }
 
 <script>
 /* ============ CONFIGURAZIONE (modifica qui per cambiare l'app) ============ */
-const APP_VERSION = '2.5.0'; /* tienila uguale a VERSION in sw.js */
+const APP_VERSION = '2.6.0'; /* tienila uguale a VERSION in sw.js */
 const CONFIG = {
   currency: 'EUR',
   locale: { it: 'it-IT', en: 'en-GB' }, /* come si scrivono date e importi nelle due lingue */
@@ -1079,7 +1079,7 @@ function save() {
 
 /* ============ BACKUP ED ESPORTAZIONE ============ */
 const backupText = () => JSON.stringify(state);
-const backupName = () => `piccole-finanze-backup-${todayStr()}.json`;
+const backupName = () => `all-square-backup-${todayStr()}.json`;
 function markBackup() { lsSet(LAST_BACKUP_KEY, new Date().toISOString()); }
 function lastBackupDays() {
   const v = lsGet(LAST_BACKUP_KEY);
@@ -1095,7 +1095,7 @@ function lastBackupLabel() {
   return tr(`Ultimo backup: ${d} giorni fa.`, `Last backup: ${d} days ago.`);
 }
 /* Su iPhone apre il foglio di condivisione (Salva su File, iCloud Drive, Mail, AirDrop). Altrove scarica il file. */
-async function shareOrDownload(text, name, types, title) {
+async function shareOrDownload(text, name, types) {
   const preferShare = isIOS() || (!!window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   if (preferShare && navigator.share && navigator.canShare) {
     for (const type of types) {
@@ -1104,7 +1104,8 @@ async function shareOrDownload(text, name, types, title) {
       let ok = false;
       try { ok = navigator.canShare({ files: [file] }); } catch (e) { ok = false; }
       if (!ok) continue;
-      try { await navigator.share({ files: [file], title }); return 'shared'; }
+      /* Solo il file: se c'è anche un titolo, l'iPhone salva in File un secondo file di testo */
+      try { await navigator.share({ files: [file] }); return 'shared'; }
       catch (e) { if (e && e.name === 'AbortError') return 'aborted'; break; }
     }
   }
@@ -1119,7 +1120,7 @@ async function shareOrDownload(text, name, types, title) {
 const PREVIEW_ONLY = ['Nell’anteprima esportare non funziona: prova nell’app installata.', 'Exporting doesn’t work in the preview: try it in the installed app.'];
 async function exportBackup() {
   if (window.PF_PREVIEW) return toast(tr(PREVIEW_ONLY), true);
-  const r = await shareOrDownload(backupText(), backupName(), ['application/json', 'text/plain'], tr('Backup Piccole Finanze', 'Piccole Finanze backup'));
+  const r = await shareOrDownload(backupText(), backupName(), ['application/json', 'text/plain']);
   if (r === 'shared' || r === 'downloaded') {
     markBackup();
     toast(r === 'shared' ? tr('Backup esportato.', 'Backup exported.') : tr('Backup scaricato.', 'Backup downloaded.'));
@@ -1199,7 +1200,7 @@ function csvText() {
 }
 async function exportCsv() {
   if (window.PF_PREVIEW) return toast(tr(PREVIEW_ONLY), true);
-  const r = await shareOrDownload(csvText(), `piccole-finanze-movimenti-${todayStr()}.csv`, ['text/csv', 'text/plain'], tr('Movimenti Piccole Finanze', 'Piccole Finanze transactions'));
+  const r = await shareOrDownload(csvText(), `all-square-movimenti-${todayStr()}.csv`, ['text/csv', 'text/plain']);
   if (r === 'shared' || r === 'downloaded') toast(tr('CSV esportato: aprilo con Excel o Numbers.', 'CSV exported: open it with Excel or Numbers.'));
   else if (r === 'error') toast(tr('Esportazione non riuscita.', 'Export failed.'), true);
 }
@@ -3173,7 +3174,7 @@ function viewImpostazioni() {
       <p class="foot">${tr('Un file con tutti i movimenti, da aprire in Excel o Numbers. Le uscite hanno il segno meno, così puoi sommarle.', 'One file with all your transactions, to open in Excel or Numbers. Expenses have a minus sign, so you can add them up. Decimals use a comma, as in Italy.')}</p></section>
     <section class="sec"><div class="group"><button class="row act danger" data-action="reset">${tr('Cancella tutti i dati', 'Delete all data')}</button></div>
       <p class="foot">${tr('Elimina movimenti, ricorrenze, obiettivi e categorie personalizzate. Prima l’app salva una copia, recuperabile da Backup.', 'Deletes transactions, recurring ones, goals and custom categories. The app saves a copy first, which you can get back from Backup.')}</p></section>
-    <p class="appinfo">Piccole Finanze ${esc(APP_VERSION)}${isStandalone() ? '' : tr(', aperta nel browser', ', open in the browser')}</p>`;
+    <p class="appinfo">All Square ${esc(APP_VERSION)}${isStandalone() ? '' : tr(', aperta nel browser', ', open in the browser')}</p>`;
 }
 
 /* ============ FOGLI (modulo nuovo movimento e gli altri) ============ */
@@ -3627,7 +3628,7 @@ function sheetAuto() {
   const block = (...rows) => `<span class="scb">${rows.map((r) => `<span>${r}</span>`).join('')}</span>`;
   const opt = (name, value) => `${name}<span class="end">${tok(value)}</span>`;
   const body = ui.lang === 'en' ? `<p class="foot" style="margin:4px 4px 0">Your iPhone can write each payment to a text file, which you then choose below. Anything you’ve already added isn’t repeated. It goes through a file because iOS doesn’t let an automation write into a web app.</p>
-    <p class="foot" style="margin:8px 4px 0">You need iOS 27 and a bank that writes the amount in its notifications: check the latest ones you received. <a class="link-inline" href="https://github.com/leleroccia/piccole-finanze/blob/main/docs/automazione-iphone.md" target="_blank" rel="noopener">There’s a ready-made shortcut on GitHub</a> to adapt, with a few ideas to improve it (the page is in Italian).</p>
+    <p class="foot" style="margin:8px 4px 0">You need iOS 27 and a bank that writes the amount in its notifications: check the latest ones you received. <a class="link-inline" href="https://github.com/leleroccia/all-square/blob/main/docs/automazione-iphone.md" target="_blank" rel="noopener">There’s a ready-made shortcut on GitHub</a> to adapt, with a few ideas to improve it (the page is in Italian).</p>
     <h3 class="sh" style="margin-left:4px">Just once, in the Shortcuts app</h3>
     <ol class="steps">
       <li><b>When it starts.</b> Tap +, then search for “notification” at the bottom and choose <b>Notification</b>, the one with “When I receive a notification” under it. Tap <b>App</b> and choose your bank’s app, or <b>Wallet</b> if you pay with Apple Pay. Then tap <b>Add Filter</b> and type €, or EUR if that’s how your bank writes it. Choose <b>Title</b> if the amount is in the first line of the notification, the bold one, or <b>Message</b> if it’s below, as with Revolut.
@@ -3648,7 +3649,7 @@ function sheetAuto() {
     <p class="foot" style="margin:8px 4px 0"><b>A payment is missing.</b> iOS skips one every now and then. Import the bank file from time to time too: it only adds what’s missing.</p>
     <p class="foot" style="margin:8px 4px 0"><b>They come in twice.</b> Keep just one automation per card.</p>
     <p class="foot" style="margin:8px 4px 0"><b>You have a version before iOS 27.</b> You can only do it with Apple Pay. In the Automation tab create a <b>Transaction</b> automation (in some versions it’s called Wallet) and choose <b>Run Immediately</b>. In the text put Current Date, Card or Pass, Merchant and Amount. The rest is the same.</p>` : `<p class="foot" style="margin:4px 4px 0">L’iPhone può segnare da solo i pagamenti in un file di testo, che poi scegli qui sotto. Quello che hai già preso non viene ripetuto. Si passa da un file perché iOS non lascia scrivere un’automazione dentro un’app web.</p>
-    <p class="foot" style="margin:8px 4px 0">Ti servono iOS 27 e una banca che nella notifica scrive l’importo: guarda le ultime che hai ricevuto. <a class="link-inline" href="https://github.com/leleroccia/piccole-finanze/blob/main/docs/automazione-iphone.md" target="_blank" rel="noopener">Su GitHub c’è un comando già pronto</a> da adattare, con qualche idea per migliorarlo.</p>
+    <p class="foot" style="margin:8px 4px 0">Ti servono iOS 27 e una banca che nella notifica scrive l’importo: guarda le ultime che hai ricevuto. <a class="link-inline" href="https://github.com/leleroccia/all-square/blob/main/docs/automazione-iphone.md" target="_blank" rel="noopener">Su GitHub c’è un comando già pronto</a> da adattare, con qualche idea per migliorarlo.</p>
     <h3 class="sh" style="margin-left:4px">Una volta sola, nell’app Comandi Rapidi</h3>
     <ol class="steps">
       <li><b>Quando parte.</b> Tocca +, poi in basso cerca «notifica» e scegli <b>Notifica</b>, quella con sotto «Quando ricevo una notifica». Tocca <b>App</b> e scegli quella della tua banca, oppure <b>Wallet</b> se paghi con Apple Pay. Poi <b>Aggiungi filtro</b> e scrivi €, o EUR se la tua banca scrive così. Scegli <b>Titolo</b> se nella notifica l’importo sta nella prima riga in grassetto, <b>Messaggio</b> se sta sotto, come con Revolut.

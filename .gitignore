@@ -1,4 +1,6 @@
 # Dati personali: i file esportati dall'app non devono finire online
+all-square-backup-*.json
+all-square-movimenti-*.csv
 piccole-finanze-backup-*.json
 piccole-finanze-movimenti-*.csv
 

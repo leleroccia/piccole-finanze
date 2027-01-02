@@ -1,4 +1,4 @@
-# Piccole Finanze
+# All Square
 
 Un'app gratuita per tenere d'occhio entrate, uscite, abbonamenti e obiettivi di risparmio. Funziona su telefono e computer, anche senza connessione. Non serve un account e i dati restano solo sul tuo dispositivo.
 
@@ -6,7 +6,7 @@ Un'app gratuita per tenere d'occhio entrate, uscite, abbonamenti e obiettivi di 
 
 ## Come si usa
 
-**[Apri Piccole Finanze](https://leleroccia.github.io/piccole-finanze/)**
+**[Apri All Square](https://leleroccia.github.io/all-square/)**
 
 ### Su iPhone e iPad
 
@@ -23,7 +23,7 @@ Un'app gratuita per tenere d'occhio entrate, uscite, abbonamenti e obiettivi di 
 
 Puoi usarla dal link qui sopra, oppure scaricarla e aprirla senza passare da nessun sito:
 
-1. [Scarica lo ZIP](https://github.com/leleroccia/piccole-finanze/archive/refs/heads/main.zip) ed estrailo in una cartella dove resterà.
+1. [Scarica lo ZIP](https://github.com/leleroccia/all-square/archive/refs/heads/main.zip) ed estrailo in una cartella dove resterà.
 2. Fai doppio clic su `index.html`: si apre nel browser. Non c'è altro da installare.
 
 Al primo avvio vedi dei dati di esempio. Per cominciare con i tuoi tocca **Importa dalla banca** oppure **Inizia da zero**.
@@ -33,7 +33,7 @@ Al primo avvio vedi dei dati di esempio. Per cominciare con i tuoi tocca **Impor
 Per non riscrivere tutto a mano puoi dare all'app il file dei movimenti della tua banca:
 
 1. Nel sito o nell'app della banca apri la lista dei movimenti e scaricala in Excel o in CSV.
-2. In Piccole Finanze vai in Impostazioni → Banca → **Importa il file della banca** e scegli il file.
+2. In All Square vai in Impostazioni → Banca → **Importa il file della banca** e scegli il file.
 3. Controlla l'anteprima e conferma.
 
 Il tipo di file e le colonne li riconosce l'app. Se con la tua banca non ci riesce, scegli tu le colonne e la volta dopo se le ricorda. Se hai più carte o più conti, ognuno va nel suo portafoglio e quello che manca lo crea l'app. I movimenti che hai già non vengono aggiunti due volte, quindi puoi scaricare anche un periodo che si sovrappone al precedente.
@@ -64,7 +64,7 @@ Le modifiche di ogni versione sono in [CHANGELOG.md](CHANGELOG.md).
 
 ## Commenti e suggerimenti
 
-Hai un'idea o hai trovato un errore? **[Scrivilo qui](https://github.com/leleroccia/piccole-finanze/issues/new/choose)**. Serve un account GitHub, che è gratuito.
+Hai un'idea o hai trovato un errore? **[Scrivilo qui](https://github.com/leleroccia/all-square/issues/new/choose)**. Serve un account GitHub, che è gratuito.
 
 I commenti sono pubblici: non allegare backup o file della banca e non scrivere cifre vere. Se l'app non legge il file della tua banca, bastano il nome della banca e i titoli delle colonne. Per una schermata usa i dati di esempio. L'occhio in alto nasconde gli importi, ma non i nomi e le note.
 

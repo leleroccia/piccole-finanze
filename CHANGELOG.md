@@ -1,5 +1,14 @@
 # Novità
 
+## 2.6.0
+
+**Piccole Finanze ora si chiama All Square.**
+
+- Cambiano il nome e l’indirizzo: https://leleroccia.github.io/all-square/. Il vecchio indirizzo non funziona più.
+- **Se l’avevi già installata**, prima esporta un backup da Impostazioni. Poi apri il nuovo indirizzo, aggiungi l’app alla schermata Home e ripristina il backup. Togli la vecchia icona solo quando nella nuova vedi i tuoi dati.
+- Il resto non cambia: stessi dati, e i backup di prima si ripristinano.
+- Su iPhone, salvando il backup o il CSV in File non dovrebbe più comparire un secondo file di testo.
+
 ## 2.5.0
 
 **Quanto devi ricevere o dare.**
