@@ -1,6 +1,6 @@
 # Pagamenti dalle notifiche, su iPhone
 
-Con l'app Comandi Rapidi l'iPhone può scrivere da solo una riga in un file di testo ogni volta che arriva la notifica di un pagamento. Ogni tanto scegli quel file in Piccole Finanze e i pagamenti nuovi entrano nell'app.
+Con l'app Comandi Rapidi l'iPhone può scrivere da solo una riga in un file di testo ogni volta che arriva la notifica di un pagamento. Ogni tanto scegli quel file in All Square e i pagamenti nuovi entrano nell'app.
 
 Serve **iOS 27**. I nomi in grassetto sono quelli che si leggono in italiano in quella versione.
 
@@ -31,7 +31,7 @@ Guarda le ultime notifiche della tua banca. Se non dicono l'importo, l'automazio
 4. **I permessi.** Tocca ▶ in basso e, se l'iPhone chiede qualcosa, scegli **Consenti sempre**. Nel file arriva una riga con la sola data: l'app la ignora.
 5. **Senza conferme.** Se nel primo blocco c'è **Conferma prima di eseguire**, spegnilo. Poi tocca ⓘ in basso, **Privacy**, e attiva **Consenti esecuzione quando bloccato**. Altrimenti l'iPhone chiede conferma a ogni pagamento.
 
-Per provarla fai un pagamento piccolo. Poi in Piccole Finanze vai in Impostazioni → Banca → **Pagamenti dalle notifiche** e scegli il file.
+Per provarla fai un pagamento piccolo. Poi in All Square vai in Impostazioni → Banca → **Pagamenti dalle notifiche** e scegli il file.
 
 ## Se hai più carte o più conti
 
@@ -69,7 +69,7 @@ In fondo si possono aggiungere una categoria che hai già, con `#` davanti, e il
 - **Chiedere la categoria.** Dal nome del negozio e dal simbolo non sempre si capisce che spesa è. Con **Scegli dal menu** il comando potrebbe chiederla subito e scriverla in fondo alla riga. È da provare che cosa succede a telefono bloccato.
 - **Svuotare il file.** Un secondo comando con **Elimina file** potrebbe cancellarlo dopo l'importazione, così restano meno dati in giro.
 - **Fare a meno del file.** Per ora bisogna sceglierlo a mano, perché su iPhone un'app web non può ricevere dati dalle altre app ([la richiesta è aperta dal 2019](https://bugs.webkit.org/show_bug.cgi?id=194593)). Se un giorno si potrà, il pagamento arriverà direttamente nell'app.
-- **Riconoscere altre banche.** Ogni banca scrive le notifiche a modo suo. Se la tua non viene letta bene, [scrivi qui](https://github.com/leleroccia/piccole-finanze/issues/new/choose) il testo della notifica, con nomi e cifre inventati.
+- **Riconoscere altre banche.** Ogni banca scrive le notifiche a modo suo. Se la tua non viene letta bene, [scrivi qui](https://github.com/leleroccia/all-square/issues/new/choose) il testo della notifica, con nomi e cifre inventati.
 
 ## Se vuoi condividere la tua versione
 
