@@ -1,5 +1,15 @@
 # Novità
 
+## 2.5.0
+
+**Quanto devi ricevere o dare.**
+
+- In Panoramica, in alto a destra, c'è **Devi ricevere**, **Devi dare** o **In pari**. È la differenza tra il Bilancio (la tua parte di ogni voce) e i soldi davvero passati dai portafogli. Il saldo grande non cambia.
+- Una spesa pagata per altri conta come soldi da ricevere, una voce non pagata da te come soldi da dare. I periodi non spostano la cifra: un abbonamento annuale spalmato sui mesi non è un debito.
+- Toccandola vedi le voci che la compongono, e puoi scrivere tu la **cifra giusta**: da lì in poi si riparte da quella.
+- La cifra parte da tutto quello che hai già registrato.
+- **Dati e backup**: stessa struttura (versione 3) e stessa chiave. C'è un campo in più con la tua correzione, che le versioni precedenti ignorano.
+
 ## 2.4.1
 
 - **Categoria dal simbolo della notifica**: Revolut scrive per esempio «🍽️ Hai speso 8,50 €». Quando il nome del negozio non basta a capire che spesa è, l'app guarda il simbolo e propone la categoria dove metti di solito quel tipo di spesa. Con i simboli generici, come 💳, continua a chiederla a te.

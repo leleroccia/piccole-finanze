@@ -434,6 +434,14 @@ html.kb .sheet-foot { padding-bottom: 10px; }
 .aside { flex: 1 1 104px; border: 0; background: none; padding: 4px 0; color: var(--accent); font-size: 15px; line-height: 19px; font-weight: 500; text-align: left; }
 .aside > * { display: inline-block; white-space: nowrap; }
 .aside b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Soldi da ricevere o da dare: nell'angolo in alto a destra, sulla riga del saldo */
+.hero-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.owed { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 4px 6px 4px 12px; border: 0; border-radius: 999px; background: var(--fill); color: var(--ink-2); font-size: 13px; line-height: 18px; font-weight: 500; white-space: nowrap; }
+.owed b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+.owed.get b { color: var(--inc); }
+.owed.give b { color: var(--exp); }
+.owed svg.i { width: 14px; height: 14px; }
+.row .s.wrap { white-space: normal; text-align: left; }
 .delta { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 15px; color: var(--ink-2); }
 .delta svg.i { width: 16px; height: 16px; stroke-width: 2.2; }
 .delta.up { color: var(--inc); }
@@ -629,7 +637,7 @@ html.kb .sheet-foot { padding-bottom: 10px; }
 
 <script>
 /* ============ CONFIGURAZIONE (modifica qui per cambiare l'app) ============ */
-const APP_VERSION = '2.4.1'; /* tienila uguale a VERSION in sw.js */
+const APP_VERSION = '2.5.0'; /* tienila uguale a VERSION in sw.js */
 const CONFIG = {
   currency: 'EUR',
   locale: { it: 'it-IT', en: 'en-GB' }, /* come si scrivono date e importi nelle due lingue */
@@ -1252,6 +1260,19 @@ function settleGoals(s) {
     g.held[w.id] = round2((g.held[w.id] || 0) + miss);
   }
 }
+/* DA RICEVERE O DA DARE: la differenza tra il Bilancio (la tua parte) e i soldi davvero passati dai portafogli.
+   Positiva = devi ricevere, negativa = devi dare. Le quote contano per intero, senza guardare il periodo:
+   un abbonamento spalmato sui mesi non è un debito con nessuno. */
+const owedBy = (t) => round2((t.type === 'income' ? 1 : -1) * (shareOf(t) - (isPaid(t) ? t.amount : 0)));
+/* Le voci che compongono la cifra, fino a oggi. I soldi spostati tra due tuoi portafogli si annullano da soli */
+function owedList() {
+  const today = todayStr();
+  return state.tx.filter((t) => (isPaid(t) ? t.date : useFromOf(t)) <= today && Math.abs(owedBy(t)) >= 0.005 && !twinOf(t));
+}
+/* state.owedFix è la correzione fatta a mano: le voci nuove si sommano alla cifra corretta */
+const owedFix = () => round2(Number(state.owedFix) || 0);
+const owedSum = (list) => round2(list.reduce((a, t) => a + owedBy(t), owedFix()));
+const owedLabel = (v) => (v >= 0.005 ? tr('Devi ricevere', 'You’re owed') : v <= -0.005 ? tr('Devi dare', 'You owe') : tr('In pari', 'All square'));
 /* Saldo totale dei portafogli alla fine di un giorno (per il grafico del saldo) */
 function walletTotalAt(day) {
   const ids = new Set(state.wallets.map((w) => w.id));
@@ -2790,6 +2811,12 @@ function goalsSection() {
   return `<section class="sec" id="goals">${secHead(tr('Obiettivi', 'Goals'))}<div class="group">${rows}<button class="row act" data-action="goal-new">${ic('plus')}${tr('Nuovo obiettivo', 'New goal')}</button></div>${!state.goals.length ? `<p class="foot">${tr('Metti da parte per qualcosa: cuffie, un viaggio, la bici.', 'Save up for something: headphones, a trip, a bike.')}</p>`
     : state.goals.some((g) => g.saved > 0) ? `<p class="foot">${tr('Questi soldi sono ancora tuoi, ma non contano nel saldo disponibile. Se ti servono, tocca un obiettivo e prelevali.', 'This money is still yours, but it isn’t counted in the available balance. If you need it, tap a goal and take it out.')}</p>` : ''}</section>`;
 }
+/* L'angolino della Panoramica: compare appena c'è qualcosa di registrato */
+function owedChip() {
+  if (!state.tx.length && !owedFix()) return '';
+  const v = owedSum(owedList()), cls = v >= 0.005 ? ' get' : v <= -0.005 ? ' give' : '';
+  return `<button class="owed${cls}" data-action="owed-open"><span>${owedLabel(v)}</span>${cls ? `<b>${esc(fmt(v))}</b>` : ''}${chev()}</button>`;
+}
 function viewPanoramica() {
   const rows = state.wallets.map((w) => ({ w, b: available(w), h: heldIn(w.id) }));
   const tot = round2(rows.reduce((a, r) => a + r.b, 0)), held = round2(rows.reduce((a, r) => a + r.h, 0));
@@ -2802,7 +2829,7 @@ function viewPanoramica() {
   const deltaHtml = flat ? '' : `<div class="delta ${delta >= 0 ? 'up' : 'down'}">${ic(delta >= 0 ? 'up' : 'dn')}${tr(`${esc(fmtDelta(delta))} negli ultimi 30 giorni`, `${esc(fmtDelta(delta))} in the last 30 days`)}</div>`;
   return `${largeTitle(tr('Panoramica', 'Overview'), today)}
     <section class="hero" aria-label="${tr('Saldo', 'Balance')}">
-      <div class="l">${held > 0 ? tr('Saldo disponibile', 'Available balance') : tr('Saldo totale', 'Total balance')}</div>
+      <div class="hero-top"><div class="l">${held > 0 ? tr('Saldo disponibile', 'Available balance') : tr('Saldo totale', 'Total balance')}</div>${owedChip()}</div>
       ${held > 0 ? `<div class="num-row">${num}<button class="aside" data-action="goto-goals"><b>${esc(fmtDelta(held))}</b> <span>${inGoals}</span></button></div>` : num}
       ${deltaHtml}
       ${flat ? '<div style="height:16px"></div>' : sparkSvg(hist)}
@@ -3553,6 +3580,36 @@ function sheetUnpaid(p) {
     </div>`;
   return sheetShell('unpaid', s.label, body, '');
 }
+/* Da dove viene la cifra da ricevere o da dare, e come correggerla */
+function sheetOwed() {
+  const list = sortTx(owedList()), v = owedSum(list), fix = owedFix(), rows = list.slice(0, CONFIG.maxSearchResults);
+  const row = (t) => {
+    const d = owedBy(t), bits = [shortDate(t.date)];
+    bits.push(isPaid(t) ? tr(`tuoi ${esc(fmt(shareOf(t)))} su ${esc(fmt(t.amount))}`, `yours ${esc(fmt(shareOf(t)))} of ${esc(fmt(t.amount))}`)
+      : t.type === 'income' ? tr('non ricevuta da te', 'not received by you') : tr('non pagata da te', 'not paid by you'));
+    return `<button type="button" class="row has-lead" data-action="tx-open" data-id="${esc(t.id)}" data-back="owed">
+      ${lead(emojiOf(t.type, t.cat))}
+      <span class="main"><span class="t">${esc(titleOf(t))}</span><span class="s wrap">${bits.join(' · ')}</span></span>
+      <span class="trail amt ${d > 0 ? 'inc' : 'exp'}">${esc(fmtDelta(d))}</span>
+    </button>`;
+  };
+  const rest = round2(list.slice(rows.length).reduce((a, t) => a + owedBy(t), 0));
+  const other = (label, n) => `<div class="row kv"><span class="main"><span class="t">${label}</span></span><span class="trail">${esc(fmtDelta(n))}</span></div>`;
+  const body = `<div class="goal-hero"><div class="gs">${owedLabel(v)}</div><div class="gv">${esc(fmt(v))}</div></div>
+    <p class="foot">${tr('È la differenza tra il Bilancio, cioè la tua parte, e i soldi davvero usciti o entrati. Con + sono soldi che devi ricevere, con − soldi che devi dare.', 'It’s the difference between the Report, meaning your share, and the money that actually went in or out. + is money you’re owed, − is money you owe.')}</p>
+    <h3 class="sh">${tr('Correggi la cifra', 'Correct the amount')}</h3>
+    <div class="seg" role="radiogroup" aria-label="${tr('Devi ricevere o devi dare', 'You’re owed or you owe')}"><label><input type="radio" name="dir" value="get"${v > -0.005 ? ' checked' : ''}><span>${tr('Devo ricevere', 'I’m owed')}</span></label><label><input type="radio" name="dir" value="give"${v <= -0.005 ? ' checked' : ''}><span>${tr('Devo dare', 'I owe')}</span></label></div>
+    <div class="group mt"><div class="row field-row"><label for="o-amt" class="lbl">${tr('Cifra giusta', 'Right amount')}</label><span class="inline-amt"><input id="o-amt" name="amount" inputmode="decimal" placeholder="${tr('0,00', '0.00')}" autocomplete="off"><span aria-hidden="true">€</span></span></div></div>
+    <p class="foot">${tr('Si riparte da questa cifra: le voci nuove si sommano lì sopra. Scrivi 0 se siete pari. Saldi e Bilancio non cambiano.', 'It starts again from this amount: new items are added on top. Enter 0 if you’re all square. Balances and the Report don’t change.')}</p>
+    <button type="submit" class="btn primary block mt">${tr('Salva la cifra giusta', 'Save the right amount')}</button>
+    ${list.length || fix ? `<h3 class="sh">${tr('Da dove viene', 'Where it comes from')}</h3>
+    <div class="group">${rows.map(row).join('')}
+      ${rest ? other(tr('Voci più vecchie', 'Older items'), rest) : ''}${fix ? other(tr('Correzione fatta da te', 'Your correction'), fix) : ''}
+      <div class="row kv strong"><span class="main"><span class="t">${tr('Totale', 'Total')}</span></span><span class="trail">${esc(fmtDelta(v))}</span></div>
+    </div>
+    <p class="foot">${tr('Se una voce è sbagliata, toccala e correggila.', 'If an item is wrong, tap it and fix it.')}</p>` : ''}`;
+  return sheetShell('owed', tr('Da ricevere e da dare', 'Owed and owing'), body, '');
+}
 /* ---------- Importazione: spiegazione, notifiche, colonne, anteprima ---------- */
 const pickLabel = (text) => `<label class="btn primary block" for="im-file" role="button" tabindex="0">${text}</label>`;
 function sheetBank() {
@@ -3824,7 +3881,7 @@ function changeImport(t) {
   }
 }
 
-const SHEETS = { tx: sheetTx, rec: sheetRec, filter: sheetFilter, goal: sheetGoal, newgoal: sheetNewGoal, wallet: sheetWallet, cat: sheetCat, paste: sheetPaste, unpaid: sheetUnpaid, bank: sheetBank, auto: sheetAuto, cols: sheetCols, import: sheetImport };
+const SHEETS = { tx: sheetTx, rec: sheetRec, filter: sheetFilter, goal: sheetGoal, newgoal: sheetNewGoal, wallet: sheetWallet, cat: sheetCat, paste: sheetPaste, unpaid: sheetUnpaid, owed: sheetOwed, bank: sheetBank, auto: sheetAuto, cols: sheetCols, import: sheetImport };
 let sheetTimer = 0;
 function openSheet(kind, params) {
   closeSheetNow(false);
@@ -3973,6 +4030,13 @@ function submitGoal(fd, submitter) {
     done = tr(`Versamento registrato: ${fmt(amount)} presi da ${walletNames([id])}.`, `Money added: ${fmt(amount)} taken from ${walletNames([id])}.`);
   }
   save(); closeSheet(); toast(done);
+}
+function submitOwed(fd) {
+  const amount = parseAmount(fd.get('amount'));
+  if (!(amount >= 0)) return formError(tr('Scrivi la cifra giusta, anche 0.', 'Enter the right amount, even 0.'));
+  const target = fd.get('dir') === 'give' ? -amount : amount;
+  state.owedFix = round2(target - (owedSum(owedList()) - owedFix()));
+  save(); closeSheet(); toast(tr('Cifra corretta.', 'Amount corrected.'));
 }
 function submitNewGoal(fd) {
   const name = String(fd.get('name') || '').trim();
@@ -4212,6 +4276,7 @@ document.addEventListener('click', (e) => {
     case 'rec-new': return openSheet('tx', { repeat: 'monthly' });
     case 'tx-open': return openSheet('tx', { id: d.id, back: d.back ? { kind: d.back, m: d.m } : null });
     case 'unpaid-open': return openSheet('unpaid', { m: d.m });
+    case 'owed-open': return openSheet('owed');
     case 'rec-open': case 'open-rule': return openSheet('rec', { id: d.id });
     case 'wallet-open':
       ui.wallet = d.id; ui.filterType = 'all'; ui.filterCat = 'all'; ui.query = ''; ui.month = todayStr().slice(0, 7);
@@ -4350,6 +4415,7 @@ document.addEventListener('submit', (e) => {
   if (kind === 'rec') return submitRec(fd);
   if (kind === 'goal') return submitGoal(fd, e.submitter);
   if (kind === 'newgoal') return submitNewGoal(fd);
+  if (kind === 'owed') return submitOwed(fd);
   if (kind === 'wallet') return submitWallet(fd);
   if (kind === 'cat') return submitCat(fd);
   if (kind === 'paste') return prepareImport(fd.get('text'));
